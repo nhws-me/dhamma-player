@@ -1,83 +1,166 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @layer base {
   html,
   body {
-    font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #09090b;
+    font-family: "IBM Plex Sans Thai", "Noto Sans Thai", sans-serif;
+    background-color: #240a02;
     color: #ffffff;
-    overflow: hidden;
+    overflow-x: hidden;
   }
 }
 
-/* พื้นหลังแสงสีเคลื่อนไหวไหลลื่นสไตล์ Spicy Lyrics */
-@keyframes orb-float-1 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1) rotate(0deg);
-  }
-  33% {
-    transform: translate(12%, -10%) scale(1.18) rotate(25deg);
-  }
-  66% {
-    transform: translate(-8%, 12%) scale(0.92) rotate(-20deg);
-  }
+/* Soft glass diffusion over canvas for authentic Spicy Lyrics feel */
+.ambient-diffusion {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  backdrop-filter: blur(42px) saturate(1.25);
+  -webkit-backdrop-filter: blur(42px) saturate(1.25);
+  background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.52) 100%);
 }
 
-@keyframes orb-float-2 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1.1) rotate(0deg);
-  }
-  50% {
-    transform: translate(-14%, -8%) scale(1.25) rotate(-35deg);
-  }
+/* Subtle film grain texture */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-@keyframes orb-float-3 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1);
-  }
-  50% {
-    transform: translate(10%, 14%) scale(1.2);
-  }
-}
-
-.animate-orb-1 {
-  animation: orb-float-1 18s ease-in-out infinite;
-}
-
-.animate-orb-2 {
-  animation: orb-float-2 22s ease-in-out infinite;
-}
-
-.animate-orb-3 {
-  animation: orb-float-3 16s ease-in-out infinite;
-}
-
-/* ไล่ความจางขอบบน-ล่างของคอลัมน์เนื้อหาคำสอน */
-.lyrics-mask {
+/* Spicy Lyrics scroll area & vertical mask fade */
+.lyrics-scroll-area {
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 16%,
-    black 82%,
+    rgba(0, 0, 0, 0.85) 13%,
+    #000 24%,
+    #000 76%,
+    rgba(0, 0, 0, 0.85) 88%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 16%,
-    black 82%,
+    rgba(0, 0, 0, 0.85) 13%,
+    #000 24%,
+    #000 76%,
+    rgba(0, 0, 0, 0.85) 88%,
     transparent 100%
   );
+  scrollbar-width: none;
 }
-
-/* ซ่อน Scrollbar */
-.no-scrollbar::-webkit-scrollbar {
+.lyrics-scroll-area::-webkit-scrollbar {
   display: none;
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Lyric line depth, blur & smooth karaoke sweep */
+.lyric-line {
+  transform-origin: left center;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease,
+    filter 0.42s ease;
+  will-change: transform, opacity, filter;
+}
+
+.lyric-line:hover {
+  filter: blur(0px) !important;
+  opacity: 0.96 !important;
+}
+
+.lyric-line.is-active {
+  transform: scale(1.045);
+  opacity: 1 !important;
+  filter: blur(0px) !important;
+}
+
+.lyric-text {
+  display: inline;
+  color: rgba(255, 255, 255, 0.42);
+  transition: color 0.3s ease;
+}
+
+.lyric-line.is-past .lyric-text {
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.lyric-line.is-active .lyric-text {
+  --sweep: 0%;
+  background-image: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #ffffff var(--sweep),
+    rgba(255, 255, 255, 0.34) calc(var(--sweep) + 6%),
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.18);
+}
+
+/* Glowing progress bar */
+input[type="range"].spicy-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].spicy-progress::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+input[type="range"].spicy-progress::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #ffffff;
+  margin-top: -4px;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.95);
+  transition: transform 0.15s ease;
+}
+input[type="range"].spicy-progress:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+/* Vertical volume slider inside cover card */
+.volume-track-wrap {
+  position: relative;
+  width: 18px;
+  height: 122px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+  cursor: pointer;
+}
+.volume-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 9999px;
+  pointer-events: none;
+  transition: height 0.08s ease;
+}
+.volume-input-vertical {
+  position: absolute;
+  inset: 0;
+  width: 122px;
+  height: 18px;
+  transform: rotate(-90deg) translateX(-104px);
+  transform-origin: top left;
+  opacity: 0;
+  cursor: pointer;
 }
