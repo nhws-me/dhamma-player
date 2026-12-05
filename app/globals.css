@@ -1,52 +1,60 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
-/* โค้ดเดิมและส่วน Spicy Lyrics ด้านล่างคงไว้เหมือนเดิม */
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html,
+  body {
+    font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #09090b;
+    color: #ffffff;
+    overflow: hidden;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* พื้นหลังแสงสีเคลื่อนไหวไหลลื่นสไตล์ Spicy Lyrics */
+@keyframes orb-float-1 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate(12%, -10%) scale(1.18) rotate(25deg);
+  }
+  66% {
+    transform: translate(-8%, 12%) scale(0.92) rotate(-20deg);
+  }
 }
 
-body {
-  font-family: 'IBM Plex Sans Thai', sans-serif;
-  background-color: #09090b;
-  color: #ffffff;
-  overflow: hidden;
+@keyframes orb-float-2 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1.1) rotate(0deg);
+  }
+  50% {
+    transform: translate(-14%, -8%) scale(1.25) rotate(-35deg);
+  }
 }
 
-/* พื้นหลังเบลอเคลื่อนไหวนุ่มๆ แบบ Spicy Lyrics */
-@keyframes spicy-drift {
-  0% { transform: scale(1.25) rotate(0deg) translate(0%, 0%); }
-  50% { transform: scale(1.38) rotate(8deg) translate(-3%, 2%); }
-  100% { transform: scale(1.25) rotate(0deg) translate(0%, 0%); }
+@keyframes orb-float-3 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+  }
+  50% {
+    transform: translate(10%, 14%) scale(1.2);
+  }
 }
 
-.animate-spicy-bg {
-  animation: spicy-drift 28s ease-in-out infinite;
+.animate-orb-1 {
+  animation: orb-float-1 18s ease-in-out infinite;
 }
 
-/* ไล่ความจางขอบบน-ล่างของเนื้อหาคำสอน */
+.animate-orb-2 {
+  animation: orb-float-2 22s ease-in-out infinite;
+}
+
+.animate-orb-3 {
+  animation: orb-float-3 16s ease-in-out infinite;
+}
+
+/* ไล่ความจางขอบบน-ล่างของคอลัมน์เนื้อหาคำสอน */
 .lyrics-mask {
   -webkit-mask-image: linear-gradient(
     to bottom,
@@ -68,6 +76,7 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
