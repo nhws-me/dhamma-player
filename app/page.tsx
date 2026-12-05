@@ -79,6 +79,7 @@ export default function DhammaPlayerPage() {
   // UI state
   const [showDrawer, setShowDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [syncedLines, setSyncedLines] = useState<TranscriptLine[] | undefined>(undefined);
   const activeLineRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -99,7 +100,21 @@ export default function DhammaPlayerPage() {
   }, []);
 
   // ซิงก์เวลาและเลื่อนข้อความอัตโนมัติ
-  const syncedLines = currentEp ? SYNCED_TRANSCRIPTS[currentEp.title] : undefined;
+  useEffect(() => {
+  if (!currentEp) return;
+  // 1. เช็กจากไฟล์ JSON ใน public/transcripts/ ก่อน
+  fetch(`/transcripts/${encodeURIComponent(currentEp.title)}.json`)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data)) {
+        setSyncedLines(data);
+      } else {
+        // 2. ถ้ายังไม่มีไฟล์ JSON ให้ใช้ข้อมูลสำรองในโค้ด (ถ้ามี)
+        setSyncedLines(SYNCED_TRANSCRIPTS[currentEp.title]);
+      }
+    })
+    .catch(() => setSyncedLines(SYNCED_TRANSCRIPTS[currentEp.title]));
+}, [currentEp]);
   const activeIndex = syncedLines
     ? syncedLines.reduce((acc, line, idx) => (currentTime >= line.time ? idx : acc), -1)
     : -1;
