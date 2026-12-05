@@ -1,9 +1,8 @@
-import os
 import re
 import json
 from pathlib import Path
 
-INPUT_DIR = Path("srt_input")
+INPUT_DIR = Path("srt")
 OUTPUT_DIR = Path("public/transcripts")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -30,14 +29,15 @@ def parse_srt(filepath: Path):
 
 def main():
     if not INPUT_DIR.exists():
-        print("ไม่พบโฟลเดอร์ srt_input")
+        print("ไม่พบโฟลเดอร์ srt")
         return
 
-    srt_files = list(INPUT_DIR.glob("*.srt"))
+    srt_files = sorted(INPUT_DIR.glob("*.srt"))
     if not srt_files:
-        print("ยังไม่มีไฟล์ .srt ในโฟลเดอร์ srt_input")
+        print("ยังไม่มีไฟล์ .srt ในโฟลเดอร์ srt")
         return
 
+    available_titles = []
     for srt_file in srt_files:
         data = parse_srt(srt_file)
         out_path = OUTPUT_DIR / f"{srt_file.stem}.json"
@@ -45,7 +45,16 @@ def main():
             json.dumps(data, ensure_ascii=False, indent=2),
             encoding="utf-8"
         )
+        available_titles.append(srt_file.stem)
         print(f"✓ แปลงสำเร็จ: {out_path.name} ({len(data)} ท่อน)")
+
+    # สร้างไฟล์สารบัญเพื่อให้หน้าเว็บกรองเฉพาะตอนที่มีซับไตเติล
+    index_path = OUTPUT_DIR / "index.json"
+    index_path.write_text(
+        json.dumps(available_titles, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
+    print(f"✓ อัปเดตสารบัญ index.json เรียบร้อย ({len(available_titles)} ตอน)")
 
 if __name__ == "__main__":
     main()
