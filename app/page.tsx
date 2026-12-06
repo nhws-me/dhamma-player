@@ -470,7 +470,7 @@ export default function DhammaPlayerPage() {
     });
   }, []);
 
-  // ท่อนที่กำลังพูดเบลอและจางลงอีกประมาณครึ่งหนึ่ง | ท่อนอื่นจางลงอีก
+  // ท่อนที่กำลังพูด: ขาวนวลอมเทาละมุนระดับเดียวกับภาพอ้างอิง | ท่อนอื่น: สว่างขึ้นอีกหน่อยแบบพอเห็น
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
     if (!container) return;
@@ -485,26 +485,26 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '0.42';
-        row.style.filter = 'blur(1.1px)';
-        row.style.color = 'rgba(232, 232, 240, 0.72)';
-        row.style.textShadow = '0 1px 6px rgba(0, 0, 0, 0.16)';
+        row.style.opacity = '0.72';
+        row.style.filter = 'blur(0.4px)';
+        row.style.color = 'rgba(222, 222, 228, 0.78)';
+        row.style.textShadow = '0 1px 6px rgba(0, 0, 0, 0.14)';
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
         if (textSpan) {
-          textSpan.style.color = 'rgba(232, 232, 240, 0.72)';
+          textSpan.style.color = 'rgba(222, 222, 228, 0.78)';
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const softOpacity = Math.max(0.06, 0.18 - dist * 0.04);
-        const blurPx = Math.min(4.2, 1.6 + dist * 0.75);
-        row.style.opacity = softOpacity.toFixed(2);
+        const visibleOpacity = Math.max(0.16, 0.34 - dist * 0.05);
+        const blurPx = Math.min(3.0, 0.9 + dist * 0.55);
+        row.style.opacity = visibleOpacity.toFixed(2);
         row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
-        row.style.color = 'rgba(210, 210, 220, 0.45)';
+        row.style.color = 'rgba(218, 218, 226, 0.58)';
         row.style.textShadow = 'none';
         if (textSpan) {
-          textSpan.style.color = 'rgba(210, 210, 220, 0.45)';
+          textSpan.style.color = 'rgba(218, 218, 226, 0.58)';
           textSpan.style.removeProperty('--sweep');
         }
       }
