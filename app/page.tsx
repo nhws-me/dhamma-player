@@ -416,7 +416,7 @@ export default function DhammaPlayerPage() {
   const [loopSegment, setLoopSegment] = useState(false);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('blend');
-  const [fontScale, setFontScale] = useState(1.25);
+  const [fontScale, setFontScale] = useState(1.0);
   const [autoTheme, setAutoTheme] = useState<ThemePalette | null>(null);
   const [useAutoColor, setUseAutoColor] = useState(true);
   const [themeIdx, setThemeIdx] = useState(0);
@@ -470,12 +470,25 @@ export default function DhammaPlayerPage() {
     });
   }, []);
 
-  // ท่อนที่กำลังพูด: ขาวนวลอมเทาละมุนระดับเดียวกับภาพอ้างอิง | ท่อนอื่น: สว่างขึ้นอีกหน่อยแบบพอเห็น
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
     if (!container) return;
     const rows = container.querySelectorAll<HTMLElement>('.lyric-line');
     const segs = transcriptRef.current;
+    const theme = activeThemeRef.current || THEMES[0];
+
+    const [or0, og0, ob0] = theme.orbs[0] || [235, 90, 14];
+    const [or1, og1, ob1] = theme.orbs[1] || [190, 48, 6];
+
+    const activeR = Math.round(lerp(245, or0, 0.32));
+    const activeG = Math.round(lerp(245, og0, 0.32));
+    const activeB = Math.round(lerp(248, ob0, 0.32));
+    const activeColor = `rgba(${activeR}, ${activeG}, ${activeB}, 0.78)`;
+
+    const dimR = Math.round(lerp(220, or1, 0.38));
+    const dimG = Math.round(lerp(220, og1, 0.38));
+    const dimB = Math.round(lerp(228, ob1, 0.38));
+    const dimColor = `rgba(${dimR}, ${dimG}, ${dimB}, 0.6)`;
 
     rows.forEach((row, idx) => {
       const textSpan = row.querySelector<HTMLElement>('.lyric-text');
@@ -485,33 +498,32 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '0.72';
+        row.style.opacity = '0.74';
         row.style.filter = 'blur(0.4px)';
-        row.style.color = 'rgba(222, 222, 228, 0.78)';
-        row.style.textShadow = '0 1px 6px rgba(0, 0, 0, 0.14)';
+        row.style.color = activeColor;
+        row.style.textShadow = `0 1px 8px rgba(${or0}, ${og0}, ${ob0}, 0.22)`;
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
         if (textSpan) {
-          textSpan.style.color = 'rgba(222, 222, 228, 0.78)';
+          textSpan.style.color = activeColor;
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const visibleOpacity = Math.max(0.16, 0.34 - dist * 0.05);
+        const visibleOpacity = Math.max(0.16, 0.32 - dist * 0.05);
         const blurPx = Math.min(3.0, 0.9 + dist * 0.55);
         row.style.opacity = visibleOpacity.toFixed(2);
         row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
-        row.style.color = 'rgba(218, 218, 226, 0.58)';
+        row.style.color = dimColor;
         row.style.textShadow = 'none';
         if (textSpan) {
-          textSpan.style.color = 'rgba(218, 218, 226, 0.58)';
+          textSpan.style.color = dimColor;
           textSpan.style.removeProperty('--sweep');
         }
       }
     });
   }, []);
 
-  // ขยับจุดเลื่อนท่อนที่กำลังพูดขึ้นไปอยู่ระดับใกล้ฐานรูปหลวงปู่ด้านบน
   const scrollToActiveLine = useCallback((idx: number, force = false) => {
     if ((userScrollingRef.current && !force) || idx < 0) return;
     const container = lyricsContainerRef.current;
@@ -849,7 +861,7 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     applyDepthStyles(activeIdxRef.current, currentTime);
-  }, [transcript, currentTime, layoutMode, fontScale, applyDepthStyles]);
+  }, [transcript, currentTime, layoutMode, fontScale, activeTheme, applyDepthStyles]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -922,7 +934,7 @@ export default function DhammaPlayerPage() {
   );
 
   const effectiveScale =
-    layoutMode === 'compact' ? fontScale * 1.04 : layoutMode === 'off' ? fontScale * 1.08 : fontScale * 0.96;
+    layoutMode === 'compact' ? fontScale * 1.04 : layoutMode === 'off' ? fontScale * 1.08 : fontScale;
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
@@ -1066,8 +1078,8 @@ export default function DhammaPlayerPage() {
                   className="lyric-line group relative flex cursor-pointer items-start justify-between gap-3 rounded-xl py-1 transition-all duration-300"
                 >
                   <div
-                    style={{ fontSize: `calc(1.75rem * ${effectiveScale})` }}
-                    className="flex-1 font-medium leading-[1.42] tracking-tight transition-[font-size] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{ fontSize: `calc(1.45rem * ${effectiveScale})` }}
+                    className="flex-1 font-medium leading-[1.45] tracking-tight transition-[font-size] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   >
                     <span className="lyric-text">{seg.text}</span>
                   </div>
@@ -1200,7 +1212,7 @@ export default function DhammaPlayerPage() {
             <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-2 py-1 text-[11px] text-white/85 backdrop-blur-md">
               <button
                 type="button"
-                onClick={() => setFontScale((s) => Math.max(0.9, Number((s - 0.1).toFixed(2))))}
+                onClick={() => setFontScale((s) => Math.max(0.75, Number((s - 0.1).toFixed(2))))}
                 title="ลดขนาดฟอนต์"
                 className="rounded-full px-1 py-0.5 transition hover:bg-white/15 hover:text-white"
               >
@@ -1208,7 +1220,7 @@ export default function DhammaPlayerPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setFontScale((s) => Math.min(1.8, Number((s + 0.1).toFixed(2))))}
+                onClick={() => setFontScale((s) => Math.min(1.6, Number((s + 0.1).toFixed(2))))}
                 title="เพิ่มขนาดฟอนต์"
                 className="rounded-full px-1 py-0.5 transition hover:bg-white/15 hover:text-white"
               >
