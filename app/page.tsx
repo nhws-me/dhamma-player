@@ -470,6 +470,7 @@ export default function DhammaPlayerPage() {
     });
   }, []);
 
+  // ท่อนที่กำลังพูดเป็นสีขาวสว่างเด่น ส่วนท่อนที่ไม่ได้พูดเป็นโทนออกดำๆ
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
     if (!container) return;
@@ -486,18 +487,24 @@ export default function DhammaPlayerPage() {
       if (idx === activeIdx && segs[idx]) {
         row.style.opacity = '1';
         row.style.filter = 'blur(0px)';
+        row.style.color = '#ffffff';
+        row.style.textShadow = '0 0 18px rgba(255, 255, 255, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45)';
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
         if (textSpan) {
+          textSpan.style.color = '#ffffff';
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const opacity = Math.max(0.24, 0.66 - dist * 0.11);
-        const blurPx = Math.min(3.2, dist * 0.75);
-        row.style.opacity = opacity.toFixed(2);
+        const darkAlpha = Math.max(0.22, 0.56 - dist * 0.08);
+        const blurPx = Math.min(2.6, dist * 0.6);
+        row.style.opacity = darkAlpha.toFixed(2);
         row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+        row.style.color = 'rgba(12, 12, 14, 0.85)';
+        row.style.textShadow = 'none';
         if (textSpan) {
+          textSpan.style.color = 'rgba(12, 12, 14, 0.85)';
           textSpan.style.removeProperty('--sweep');
         }
       }
@@ -920,16 +927,14 @@ export default function DhammaPlayerPage() {
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
 
-      {hasPortrait && (
+      {hasPortrait && layoutMode !== 'off' && (
         <div
           className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             layoutMode === 'blend'
-              ? 'inset-y-0 left-0 hidden w-[56%] px-4 opacity-75 scale-100 md:flex'
+              ? 'inset-x-0 top-4 mx-auto w-60 opacity-35 md:inset-y-0 md:left-0 md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
               : layoutMode === 'compact'
-              ? 'left-6 top-8 h-20 w-36 rounded-2xl opacity-90 scale-100 shadow-lg md:left-10 md:top-10'
-              : layoutMode === 'floating'
-              ? 'left-1/2 top-8 h-36 w-64 -translate-x-1/2 rounded-3xl opacity-95 scale-100 shadow-2xl'
-              : 'inset-y-0 left-0 hidden w-[56%] opacity-0 scale-95 md:flex'
+              ? 'left-4 top-6 h-16 w-28 rounded-2xl opacity-90 shadow-lg md:left-10 md:top-10 md:h-20 md:w-36'
+              : 'left-1/2 top-6 h-28 w-52 -translate-x-1/2 rounded-3xl opacity-95 shadow-2xl md:top-8 md:h-36 md:w-64'
           }`}
         >
           <div
@@ -938,9 +943,9 @@ export default function DhammaPlayerPage() {
               layoutMode === 'blend'
                 ? {
                     WebkitMaskImage:
-                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.5) 65%, rgba(0,0,0,0) 98%)',
+                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.45) 65%, rgba(0,0,0,0) 98%)',
                     maskImage:
-                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.5) 65%, rgba(0,0,0,0) 98%)',
+                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.45) 65%, rgba(0,0,0,0) 98%)',
                   }
                 : undefined
             }
@@ -1004,7 +1009,7 @@ export default function DhammaPlayerPage() {
               ? 'pt-32 md:pt-36'
               : layoutMode === 'floating'
               ? 'pt-48 md:pt-52'
-              : 'pt-10 md:flex-row md:items-center md:pt-8'
+              : 'pt-48 md:flex-row md:items-center md:pt-8'
           }`}
         >
           {layoutMode === 'blend' || layoutMode === 'off' ? (
@@ -1023,7 +1028,7 @@ export default function DhammaPlayerPage() {
                 ? 'mx-auto h-[60vh] w-full max-w-4xl md:h-[66vh]'
                 : layoutMode === 'off'
                 ? 'mx-auto h-[76vh] w-full max-w-4xl md:h-[88vh]'
-                : 'h-[70vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
+                : 'h-[62vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
             }`}
           >
             {showResumeScroll && (
@@ -1174,7 +1179,7 @@ export default function DhammaPlayerPage() {
               </svg>
             </button>
 
-            {/* ปุ่มใสโปร่งแสงมุมมนทุกด้าน: สุ่มรับฟังโอวาท ♥ (วางต่อจากปุ่มฟังวนซ้ำ) */}
+            {/* ปุ่มใสโปร่งแสงมุมมนทุกด้าน: สุ่มรับฟังโอวาท ♥ */}
             <button
               type="button"
               onClick={handleRandomDhamma}
@@ -1191,7 +1196,6 @@ export default function DhammaPlayerPage() {
 
           {/* แถวล่าง: A-/A+ -> ความเร็ว 1x -> ไอคอนเพลย์ลิสต์ -> ไอคอนเลเอาต์ -> ไอคอนจานสี */}
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-white/85">
-            {/* 1. A- / A+ */}
             <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-2 py-1 text-[11px] text-white/85 backdrop-blur-md">
               <button
                 type="button"
@@ -1211,7 +1215,6 @@ export default function DhammaPlayerPage() {
               </button>
             </div>
 
-            {/* 2. ความเร็ว 1x */}
             <button
               type="button"
               onClick={() => {
@@ -1225,7 +1228,6 @@ export default function DhammaPlayerPage() {
               {activeSpeed}x
             </button>
 
-            {/* 3. ไอคอนเพลย์ลิสต์ */}
             <button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
@@ -1241,7 +1243,6 @@ export default function DhammaPlayerPage() {
               </svg>
             </button>
 
-            {/* 4. ไอคอนเลเอาต์ */}
             <button
               type="button"
               onClick={cycleLayoutMode}
@@ -1252,7 +1253,6 @@ export default function DhammaPlayerPage() {
               <LayoutModeIcon mode={layoutMode} />
             </button>
 
-            {/* 5. ไอคอนจานสี */}
             <button
               type="button"
               onClick={cycleColorTheme}
