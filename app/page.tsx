@@ -780,37 +780,43 @@ export default function DhammaPlayerPage() {
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
 
-      {/* รูปหลวงปู่แบบกลืนไปกับฉากหลังด้านซ้าย (มี transition ย้ายตำแหน่งและเฟดเมื่อสลับโหมด) */}
+      {/* รูปหลวงปู่แบบเต็มสัดส่วนสี่เหลี่ยมผืนผ้า ไม่โดนตัดขอบ */}
       {hasPortrait && (
         <div
-          className={`pointer-events-none fixed z-[1] overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             layoutMode === 'blend'
-              ? 'inset-y-0 left-0 hidden w-[52%] opacity-65 scale-100 md:block'
+              ? 'inset-y-0 left-0 hidden w-[56%] px-4 opacity-75 scale-100 md:flex'
               : layoutMode === 'compact'
-              ? 'left-6 top-14 h-20 w-20 rounded-2xl opacity-85 scale-100 md:left-10 md:top-16'
+              ? 'left-6 top-14 h-20 w-36 rounded-2xl opacity-90 scale-100 shadow-lg md:left-10 md:top-16'
               : layoutMode === 'floating'
-              ? 'left-1/2 top-14 h-36 w-36 -translate-x-1/2 rounded-3xl opacity-90 scale-100 shadow-2xl'
-              : 'inset-y-0 left-0 hidden w-[52%] opacity-0 scale-95 md:block'
+              ? 'left-1/2 top-14 h-36 w-64 -translate-x-1/2 rounded-3xl opacity-95 scale-100 shadow-2xl'
+              : 'inset-y-0 left-0 hidden w-[56%] opacity-0 scale-95 md:flex'
           }`}
-          style={
-            layoutMode === 'blend'
-              ? {
-                  WebkitMaskImage:
-                    'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
-                  maskImage:
-                    'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
-                }
-              : undefined
-          }
         >
-          <img
-            src={PORTRAIT_SRC}
-            alt="พระมงคลเทพมุนี"
-            onError={() => setPortraitFailed(true)}
-            className={`h-full w-full object-cover object-top transition-all duration-700 ${
-              layoutMode === 'blend' ? 'mix-blend-luminosity contrast-110' : 'contrast-105'
-            }`}
-          />
+          <div
+            className="relative w-full"
+            style={
+              layoutMode === 'blend'
+                ? {
+                    WebkitMaskImage:
+                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.5) 65%, rgba(0,0,0,0) 98%)',
+                    maskImage:
+                      'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0.5) 65%, rgba(0,0,0,0) 98%)',
+                  }
+                : undefined
+            }
+          >
+            <img
+              src={PORTRAIT_SRC}
+              alt="พระมงคลเทพมุนี"
+              onError={() => setPortraitFailed(true)}
+              className={`w-full transition-all duration-700 ${
+                layoutMode === 'blend'
+                  ? 'h-auto object-contain mix-blend-luminosity contrast-110'
+                  : 'h-full object-cover object-center contrast-105'
+              }`}
+            />
+          </div>
         </div>
       )}
 
