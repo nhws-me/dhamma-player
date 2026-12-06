@@ -30,14 +30,15 @@ interface ThemePalette {
   orbs: [number, number, number][];
 }
 
-type PortraitMode = 'blend' | 'box' | 'off';
+type LayoutMode = 'blend' | 'compact' | 'floating' | 'off';
 
 const PORTRAIT_SRC = '/luangpu.jpg';
 
-const PORTRAIT_MODES: { id: PortraitMode; label: string }[] = [
-  { id: 'blend', label: 'รูป: กลืนฉากหลัง' },
-  { id: 'box', label: 'รูป: กล่องสี่เหลี่ยม' },
-  { id: 'off', label: 'รูป: ปิด' },
+const LAYOUT_MODES: { id: LayoutMode; label: string }[] = [
+  { id: 'blend', label: 'กลืนฉากหลัง' },
+  { id: 'compact', label: 'หัวเล็กอ่านยาว' },
+  { id: 'floating', label: 'การ์ดลอย' },
+  { id: 'off', label: 'ปิดรูป' },
 ];
 
 const THEMES: ThemePalette[] = [
@@ -257,7 +258,8 @@ export default function DhammaPlayerPage() {
   const [speedIdx, setSpeedIdx] = useState(1);
   const [loopSegment, setLoopSegment] = useState(false);
 
-  const [portraitMode, setPortraitMode] = useState<PortraitMode>('blend');
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('blend');
+  const [fontScale, setFontScale] = useState(1.22); // ค่าเริ่มต้นใหญ่ขึ้นกว่าเดิมราว 22%
   const [autoTheme, setAutoTheme] = useState<ThemePalette | null>(null);
   const [useAutoColor, setUseAutoColor] = useState(true);
   const [themeIdx, setThemeIdx] = useState(0);
@@ -486,11 +488,11 @@ export default function DhammaPlayerPage() {
     });
   }, [showToast]);
 
-  const cyclePortraitMode = useCallback(() => {
-    setPortraitMode((prev) => {
-      const idx = PORTRAIT_MODES.findIndex((m) => m.id === prev);
-      const next = PORTRAIT_MODES[(idx + 1) % PORTRAIT_MODES.length];
-      showToast(next.label);
+  const cycleLayoutMode = useCallback(() => {
+    setLayoutMode((prev) => {
+      const idx = LAYOUT_MODES.findIndex((m) => m.id === prev);
+      const next = LAYOUT_MODES[(idx + 1) % LAYOUT_MODES.length];
+      showToast(`รูปแบบ: ${next.label}`);
       return next.id;
     });
   }, [showToast]);
@@ -625,7 +627,7 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     applyDepthStyles(activeIdxRef.current, currentTime);
-  }, [transcript, currentTime, applyDepthStyles]);
+  }, [transcript, currentTime, layoutMode, fontScale, applyDepthStyles]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -664,12 +666,15 @@ export default function DhammaPlayerPage() {
       } else if (e.key.toLowerCase() === 'l') {
         e.preventDefault();
         toggleLoop();
+      } else if (e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        cycleLayoutMode();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, jumpSegment, toggleLoop]);
+  }, [togglePlay, jumpSegment, toggleLoop, cycleLayoutMode]);
 
   const handleUserScroll = () => {
     userScrollingRef.current = true;
@@ -768,26 +773,43 @@ export default function DhammaPlayerPage() {
     );
   };
 
+  const effectiveScale =
+    layoutMode === 'compact' ? fontScale * 1.06 : layoutMode === 'off' ? fontScale * 1.12 : fontScale;
+
   return (
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
 
-      {/* โหมด 1: รูปหลวงปู่จากเครื่องกลืนไปกับฉากหลังด้านซ้ายแบบไม่เห็นขอบ */}
-      {portraitMode === 'blend' && hasPortrait && (
+      {/* รูปหลวงปู่แบบกลืนไปกับฉากหลังด้านซ้าย (มี transition ย้ายตำแหน่งและเฟดเมื่อสลับโหมด) */}
+      {hasPortrait && (
         <div
-          className="pointer-events-none fixed inset-y-0 left-0 z-[1] hidden w-[52%] md:block"
-          style={{
-            WebkitMaskImage:
-              'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
-            maskImage:
-              'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
-          }}
+          className={`pointer-events-none fixed z-[1] overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            layoutMode === 'blend'
+              ? 'inset-y-0 left-0 hidden w-[52%] opacity-65 scale-100 md:block'
+              : layoutMode === 'compact'
+              ? 'left-6 top-14 h-20 w-20 rounded-2xl opacity-85 scale-100 md:left-10 md:top-16'
+              : layoutMode === 'floating'
+              ? 'left-1/2 top-14 h-36 w-36 -translate-x-1/2 rounded-3xl opacity-90 scale-100 shadow-2xl'
+              : 'inset-y-0 left-0 hidden w-[52%] opacity-0 scale-95 md:block'
+          }`}
+          style={
+            layoutMode === 'blend'
+              ? {
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
+                  maskImage:
+                    'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
+                }
+              : undefined
+          }
         >
           <img
             src={PORTRAIT_SRC}
             alt="พระมงคลเทพมุนี"
             onError={() => setPortraitFailed(true)}
-            className="h-full w-full object-cover object-top opacity-65 mix-blend-luminosity contrast-110"
+            className={`h-full w-full object-cover object-top transition-all duration-700 ${
+              layoutMode === 'blend' ? 'mix-blend-luminosity contrast-110' : 'contrast-105'
+            }`}
           />
         </div>
       )}
@@ -815,7 +837,7 @@ export default function DhammaPlayerPage() {
         onEnded={() => setIsPlaying(false)}
       />
 
-      {/* แถบปุ่มมุมบนซ้าย */}
+      {/* แถบปุ่มมุมบนซ้าย: เลือกรูปแบบ + ขยาย/ย่อฟอนต์ + ธีม + ตอน */}
       <div className="fixed left-5 top-4 z-30 flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-2.5 py-1.5 backdrop-blur-md">
         <button
           type="button"
@@ -839,14 +861,45 @@ export default function DhammaPlayerPage() {
           {activeTheme.label}
         </button>
 
-        <button
-          type="button"
-          onClick={cyclePortraitMode}
-          title="สลับการแสดงผลรูป"
-          className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
-        >
-          {PORTRAIT_MODES.find((m) => m.id === portraitMode)?.label}
-        </button>
+        <div className="flex items-center gap-0.5 rounded-full bg-white/5 p-0.5">
+          {LAYOUT_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                setLayoutMode(m.id);
+                showToast(`รูปแบบ: ${m.label}`);
+              }}
+              className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-all duration-300 ${
+                layoutMode === m.id
+                  ? 'bg-white/85 text-black shadow-sm'
+                  : 'text-white/70 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {/* ปุ่มย่อ-ขยายฟอนต์ */}
+        <div className="flex items-center gap-0.5 rounded-full bg-white/5 px-1 py-0.5 text-[11px] text-white/80">
+          <button
+            type="button"
+            onClick={() => setFontScale((s) => Math.max(0.9, Number((s - 0.1).toFixed(2))))}
+            title="ลดขนาดฟอนต์"
+            className="rounded-full px-1.5 py-0.5 transition hover:bg-white/15 hover:text-white"
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            onClick={() => setFontScale((s) => Math.min(1.8, Number((s + 0.1).toFixed(2))))}
+            title="เพิ่มขนาดฟอนต์"
+            className="rounded-full px-1.5 py-0.5 transition hover:bg-white/15 hover:text-white"
+          >
+            A+
+          </button>
+        </div>
 
         <button
           type="button"
@@ -915,27 +968,34 @@ export default function DhammaPlayerPage() {
           <p className="text-sm text-white/55">ตรวจสอบไฟล์ใน public/transcripts/ และ index.json</p>
         </div>
       ) : (
-        <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-28 pt-16 md:flex-row md:items-center md:px-12 md:pb-8 md:pt-8">
-          {/* โหมด 2: กล่องสี่เหลี่ยมรูปภาพฝั่งซ้าย */}
-          <div className="hidden md:flex md:w-[44%] md:items-center md:justify-center lg:w-[46%]">
-            {portraitMode === 'box' && hasPortrait && (
-              <div className="w-72 overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2.5 shadow-2xl backdrop-blur-md lg:w-80">
-                <div className="aspect-square w-full overflow-hidden rounded-xl">
-                  <img
-                    src={PORTRAIT_SRC}
-                    alt="พระมงคลเทพมุนี"
-                    onError={() => setPortraitFailed(true)}
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+        <main
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-28 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
+            layoutMode === 'compact'
+              ? 'pt-36 md:pt-40'
+              : layoutMode === 'floating'
+              ? 'pt-52 md:pt-56'
+              : 'pt-16 md:flex-row md:items-center md:pt-8'
+          }`}
+        >
+          {/* คอลัมน์ซ้ายสำหรับโหมดกลืนฉากหลังหรือปิดรูป */}
+          {layoutMode === 'blend' || layoutMode === 'off' ? (
+            <div
+              className={`hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block ${
+                layoutMode === 'off' ? 'w-0 opacity-0' : 'w-[44%] opacity-100 lg:w-[46%]'
+              }`}
+            />
+          ) : null}
 
-          {/* คอลัมน์ขวา: ข้อความคำสอน */}
+          {/* คอลัมน์ข้อความคำสอน (ย้ายตำแหน่งและขยายขนาดตามโหมดด้วย transition) */}
           <section
-            className={`relative flex h-[66vh] w-full flex-col justify-center md:h-[88vh] ${
-              portraitMode === 'off' ? 'md:mx-auto md:w-[78%] lg:w-[70%]' : 'md:w-[56%] lg:w-[54%]'
+            className={`relative flex flex-col justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              layoutMode === 'compact'
+                ? 'mx-auto h-[64vh] w-full max-w-4xl md:h-[72vh]'
+                : layoutMode === 'floating'
+                ? 'mx-auto h-[56vh] w-full max-w-4xl md:h-[62vh]'
+                : layoutMode === 'off'
+                ? 'mx-auto h-[72vh] w-full max-w-4xl md:h-[88vh]'
+                : 'h-[66vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
             }`}
           >
             {showResumeScroll && (
@@ -958,7 +1018,7 @@ export default function DhammaPlayerPage() {
               ref={lyricsContainerRef}
               onWheel={handleUserScroll}
               onTouchMove={handleUserScroll}
-              className="lyrics-scroll-area h-full w-full space-y-5 overflow-y-auto scroll-smooth px-1 py-[26vh] sm:space-y-6 md:px-4"
+              className="lyrics-scroll-area h-full w-full space-y-6 overflow-y-auto scroll-smooth px-1 py-[24vh] sm:space-y-7 md:px-4"
             >
               {transcript.map((seg, idx) => (
                 <div
@@ -969,9 +1029,12 @@ export default function DhammaPlayerPage() {
                     setShowResumeScroll(false);
                     seekTo(seg.start, true);
                   }}
-                  className="lyric-line group relative flex cursor-pointer items-start justify-between gap-3 rounded-xl py-1"
+                  className="lyric-line group relative flex cursor-pointer items-start justify-between gap-3 rounded-xl py-1 transition-all duration-300"
                 >
-                  <div className="flex-1 text-2xl font-semibold leading-[1.42] tracking-tight sm:text-3xl lg:text-[2.15rem]">
+                  <div
+                    style={{ fontSize: `calc(1.875rem * ${effectiveScale})` }}
+                    className="flex-1 font-semibold leading-[1.45] tracking-tight transition-[font-size] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  >
                     <span className="lyric-text">{seg.text}</span>
                   </div>
                   <button
@@ -995,7 +1058,7 @@ export default function DhammaPlayerPage() {
         </main>
       )}
 
-      {/* แผงควบคุมด้านล่างแบบไม่เน้น */}
+      {/* แผงควบคุมด้านล่างแบบเรียบๆ ไม่แย่งซีน */}
       <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
         <div className="max-w-md">
           <p className="truncate text-sm font-bold text-white/95 sm:text-base">{displayTitle}</p>
