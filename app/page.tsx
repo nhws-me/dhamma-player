@@ -470,7 +470,7 @@ export default function DhammaPlayerPage() {
     });
   }, []);
 
-  // ท่อนที่กำลังพูดเป็นสีขาวสว่างเด่น ส่วนท่อนที่ไม่ได้พูดเป็นโทนออกดำๆ
+  // ท่อนที่กำลังพูด: สีขาวนวลสบายตา | ท่อนอื่น: จางลงอีกแบบนุ่มนวล
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
     if (!container) return;
@@ -485,39 +485,40 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '1';
+        row.style.opacity = '0.94';
         row.style.filter = 'blur(0px)';
-        row.style.color = '#ffffff';
-        row.style.textShadow = '0 0 18px rgba(255, 255, 255, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45)';
+        row.style.color = 'rgba(255, 255, 255, 0.92)';
+        row.style.textShadow = '0 1px 8px rgba(0, 0, 0, 0.35)';
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
         if (textSpan) {
-          textSpan.style.color = '#ffffff';
+          textSpan.style.color = 'rgba(255, 255, 255, 0.92)';
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const darkAlpha = Math.max(0.22, 0.56 - dist * 0.08);
-        const blurPx = Math.min(2.6, dist * 0.6);
-        row.style.opacity = darkAlpha.toFixed(2);
+        const softOpacity = Math.max(0.11, 0.36 - dist * 0.07);
+        const blurPx = Math.min(3.4, dist * 0.8);
+        row.style.opacity = softOpacity.toFixed(2);
         row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
-        row.style.color = 'rgba(12, 12, 14, 0.85)';
+        row.style.color = 'rgba(255, 255, 255, 0.65)';
         row.style.textShadow = 'none';
         if (textSpan) {
-          textSpan.style.color = 'rgba(12, 12, 14, 0.85)';
+          textSpan.style.color = 'rgba(255, 255, 255, 0.65)';
           textSpan.style.removeProperty('--sweep');
         }
       }
     });
   }, []);
 
+  // จัดประโยคที่กำลังพูดให้อยู่โซนกลางจอ ไม่จมระดับเดียวกับเพลเยอร์ด้านล่าง
   const scrollToActiveLine = useCallback((idx: number, force = false) => {
     if ((userScrollingRef.current && !force) || idx < 0) return;
     const container = lyricsContainerRef.current;
     if (!container) return;
     const row = container.querySelector<HTMLElement>(`[data-idx="${idx}"]`);
     if (!row) return;
-    const targetTop = row.offsetTop - container.clientHeight * 0.38;
+    const targetTop = row.offsetTop - container.clientHeight * 0.44 + row.clientHeight * 0.5;
     container.scrollTo({
       top: Math.max(0, targetTop),
       behavior: 'smooth',
@@ -931,7 +932,7 @@ export default function DhammaPlayerPage() {
         <div
           className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             layoutMode === 'blend'
-              ? 'inset-x-0 top-4 mx-auto w-60 opacity-35 md:inset-y-0 md:left-0 md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
+              ? 'inset-x-0 top-4 mx-auto w-56 opacity-35 md:inset-y-0 md:left-0 md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
               : layoutMode === 'compact'
               ? 'left-4 top-6 h-16 w-28 rounded-2xl opacity-90 shadow-lg md:left-10 md:top-10 md:h-20 md:w-36'
               : 'left-1/2 top-6 h-28 w-52 -translate-x-1/2 rounded-3xl opacity-95 shadow-2xl md:top-8 md:h-36 md:w-64'
@@ -1004,12 +1005,12 @@ export default function DhammaPlayerPage() {
         </div>
       ) : (
         <main
-          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-36 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-center px-6 pb-40 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-24 ${
             layoutMode === 'compact'
-              ? 'pt-32 md:pt-36'
+              ? 'pt-28 md:pt-24'
               : layoutMode === 'floating'
-              ? 'pt-48 md:pt-52'
-              : 'pt-48 md:flex-row md:items-center md:pt-8'
+              ? 'pt-40 md:pt-36'
+              : 'pt-44 md:flex-row md:items-center md:pt-12'
           }`}
         >
           {layoutMode === 'blend' || layoutMode === 'off' ? (
@@ -1023,12 +1024,12 @@ export default function DhammaPlayerPage() {
           <section
             className={`relative flex flex-col justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               layoutMode === 'compact'
-                ? 'mx-auto h-[68vh] w-full max-w-4xl md:h-[76vh]'
+                ? 'mx-auto h-[54vh] w-full max-w-4xl md:h-[66vh]'
                 : layoutMode === 'floating'
-                ? 'mx-auto h-[60vh] w-full max-w-4xl md:h-[66vh]'
+                ? 'mx-auto h-[48vh] w-full max-w-4xl md:h-[58vh]'
                 : layoutMode === 'off'
-                ? 'mx-auto h-[76vh] w-full max-w-4xl md:h-[88vh]'
-                : 'h-[62vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
+                ? 'mx-auto h-[58vh] w-full max-w-4xl md:h-[72vh]'
+                : 'h-[50vh] w-full md:h-[72vh] md:w-[56%] lg:w-[54%]'
             }`}
           >
             {showResumeScroll && (
@@ -1051,7 +1052,7 @@ export default function DhammaPlayerPage() {
               ref={lyricsContainerRef}
               onWheel={handleUserScroll}
               onTouchMove={handleUserScroll}
-              className="lyrics-scroll-area h-full w-full space-y-6 overflow-y-auto scroll-smooth px-1 py-[24vh] sm:space-y-7 md:px-4"
+              className="lyrics-scroll-area h-full w-full space-y-6 overflow-y-auto scroll-smooth px-1 py-[18vh] sm:space-y-7 md:px-4 md:py-[24vh]"
             >
               {transcript.map((seg, idx) => (
                 <div
