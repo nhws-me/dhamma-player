@@ -94,12 +94,136 @@ const THEMES: ThemePalette[] = [
       [10, 2, 7],
     ],
   },
-];
-
-const MOTION_MODES = [
-  { id: 'normal', label: 'แสงเงา: ปกติ', speed: 1.0 },
-  { id: 'slow', label: 'แสงเงา: ช้า', speed: 0.35 },
-  { id: 'off', label: 'แสงเงา: ปิด', speed: 0.0 },
+  {
+    id: 'saffron',
+    label: 'ทองสุวรรณ',
+    base: [42, 26, 4],
+    orbs: [
+      [224, 154, 24],
+      [172, 106, 10],
+      [248, 194, 62],
+      [20, 12, 2],
+      [142, 84, 8],
+      [14, 8, 1],
+    ],
+  },
+  {
+    id: 'royal-indigo',
+    label: 'ม่วงดอกบัว',
+    base: [22, 10, 38],
+    orbs: [
+      [126, 62, 214],
+      [78, 34, 148],
+      [168, 104, 244],
+      [10, 4, 18],
+      [96, 44, 176],
+      [8, 3, 14],
+    ],
+  },
+  {
+    id: 'deep-teal',
+    label: 'ครามมหรรณพ',
+    base: [5, 24, 28],
+    orbs: [
+      [20, 146, 162],
+      [12, 92, 112],
+      [56, 192, 206],
+      [2, 11, 14],
+      [16, 118, 134],
+      [2, 9, 11],
+    ],
+  },
+  {
+    id: 'sandalwood',
+    label: 'ไม้จันทน์หอม',
+    base: [36, 20, 11],
+    orbs: [
+      [178, 104, 58],
+      [130, 68, 34],
+      [212, 142, 92],
+      [18, 9, 5],
+      [110, 56, 28],
+      [14, 7, 4],
+    ],
+  },
+  {
+    id: 'dawn-rose',
+    label: 'อรุณรุ่ง',
+    base: [38, 14, 18],
+    orbs: [
+      [218, 86, 94],
+      [158, 48, 62],
+      [246, 132, 124],
+      [18, 6, 8],
+      [176, 62, 74],
+      [14, 4, 6],
+    ],
+  },
+  {
+    id: 'deep-emerald',
+    label: 'มรกตเข้ม',
+    base: [4, 22, 12],
+    orbs: [
+      [16, 142, 72],
+      [10, 88, 46],
+      [48, 186, 106],
+      [2, 10, 6],
+      [14, 112, 62],
+      [2, 8, 5],
+    ],
+  },
+  {
+    id: 'sapphire-dusk',
+    label: 'น้ำเงินไพลิน',
+    base: [6, 16, 36],
+    orbs: [
+      [32, 106, 212],
+      [18, 64, 146],
+      [74, 152, 246],
+      [3, 8, 18],
+      [24, 82, 178],
+      [2, 6, 14],
+    ],
+  },
+  {
+    id: 'garnet-glow',
+    label: 'พลอยโกเมน',
+    base: [34, 6, 10],
+    orbs: [
+      [194, 34, 52],
+      [128, 16, 30],
+      [232, 74, 88],
+      [16, 2, 4],
+      [154, 24, 40],
+      [12, 2, 3],
+    ],
+  },
+  {
+    id: 'misty-slate',
+    label: 'หมอกขุนเขา',
+    base: [16, 20, 26],
+    orbs: [
+      [84, 106, 132],
+      [52, 68, 88],
+      [124, 148, 174],
+      [8, 10, 14],
+      [66, 84, 106],
+      [6, 8, 11],
+    ],
+  },
+  {
+    id: 'roasted-espresso',
+    label: 'กาแฟคั่วเข้ม',
+    base: [26, 16, 10],
+    orbs: [
+      [134, 84, 52],
+      [92, 54, 32],
+      [172, 116, 78],
+      [12, 7, 4],
+      [108, 66, 40],
+      [9, 5, 3],
+    ],
+  },
 ];
 
 const SPEEDS = [0.75, 1.0, 1.25, 1.5];
@@ -225,6 +349,38 @@ function pickRandomEpisode(list: Episode[]): Episode | null {
   return list[randomIdx];
 }
 
+function LayoutModeIcon({ mode }: { mode: LayoutMode }) {
+  if (mode === 'blend') {
+    return (
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="8" height="16" rx="1.5" fill="currentColor" fillOpacity="0.35" />
+        <path d="M14 8h7M14 12h7M14 16h5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (mode === 'compact') {
+    return (
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="7" height="5" rx="1" fill="currentColor" fillOpacity="0.45" />
+        <path d="M3 13h18M3 17h18M3 20h12" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (mode === 'floating') {
+    return (
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="6" y="3.5" width="12" height="6.5" rx="1.5" fill="currentColor" fillOpacity="0.45" />
+        <path d="M4 14h16M5 18h14" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 7h16M4 11h16M4 15h16M4 19h10" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function DhammaPlayerPage() {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [currentEp, setCurrentEp] = useState<Episode | null>(null);
@@ -244,7 +400,6 @@ export default function DhammaPlayerPage() {
   const [autoTheme, setAutoTheme] = useState<ThemePalette | null>(null);
   const [useAutoColor, setUseAutoColor] = useState(true);
   const [themeIdx, setThemeIdx] = useState(0);
-  const [motionIdx, setMotionIdx] = useState(0);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [episodeSearch, setEpisodeSearch] = useState('');
@@ -263,7 +418,6 @@ export default function DhammaPlayerPage() {
   const activeIdxRef = useRef(-1);
 
   const isPlayingRef = useRef(false);
-  const motionIdxRef = useRef(0);
   const activeThemeRef = useRef<ThemePalette>(THEMES[0]);
   const loopSegmentRef = useRef(false);
   const transcriptRef = useRef<TranscriptSegment[]>([]);
@@ -273,7 +427,6 @@ export default function DhammaPlayerPage() {
     useAutoColor && autoTheme ? autoTheme : THEMES[themeIdx] || THEMES[0];
 
   isPlayingRef.current = isPlaying;
-  motionIdxRef.current = motionIdx;
   activeThemeRef.current = activeTheme;
   loopSegmentRef.current = loopSegment;
   transcriptRef.current = transcript;
@@ -348,7 +501,7 @@ export default function DhammaPlayerPage() {
         audio.play().catch(() => {});
       }
     }
-  }, [currentEp, speedIdx, volume]);
+  }, [currentEp]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -492,11 +645,25 @@ export default function DhammaPlayerPage() {
     }
   }, [useAutoColor, autoTheme, themeIdx, showToast]);
 
-  const handleSelectEpisode = useCallback((ep: Episode) => {
-    shouldAutoPlayRef.current = true;
-    setCurrentEp(ep);
-    setIsDrawerOpen(false);
-  }, []);
+  const switchRandomColorTheme = useCallback(() => {
+    if (THEMES.length <= 1) return;
+    let nextIdx = Math.floor(Math.random() * THEMES.length);
+    if (!useAutoColor && nextIdx === themeIdx) {
+      nextIdx = (themeIdx + 1) % THEMES.length;
+    }
+    setUseAutoColor(false);
+    setThemeIdx(nextIdx);
+  }, [useAutoColor, themeIdx]);
+
+  const handleSelectEpisode = useCallback(
+    (ep: Episode) => {
+      shouldAutoPlayRef.current = true;
+      setCurrentEp(ep);
+      switchRandomColorTheme();
+      setIsDrawerOpen(false);
+    },
+    [switchRandomColorTheme]
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -531,9 +698,8 @@ export default function DhammaPlayerPage() {
       const dt = Math.min(0.05, (nowTs - lastTs) / 1000);
       lastTs = nowTs;
 
-      const motionSpeed = MOTION_MODES[motionIdxRef.current]?.speed ?? 1.0;
       const playBoost = isPlayingRef.current ? 1.2 : 1.0;
-      fluidTime += dt * motionSpeed * playBoost;
+      fluidTime += dt * playBoost;
 
       const targetTheme = activeThemeRef.current || THEMES[0];
       const colorLerp = Math.min(1, dt * 3.5);
@@ -672,7 +838,7 @@ export default function DhammaPlayerPage() {
     }
   };
 
-  const activeMotion = MOTION_MODES[motionIdx] || MOTION_MODES[0];
+  const activeLayoutLabel = LAYOUT_MODES.find((m) => m.id === layoutMode)?.label || 'กลืนฉากหลัง';
   const activeSpeed = SPEEDS[speedIdx] ?? 1.0;
   const displayTitle = currentEp?.title || 'คลังคำสอนพระมงคลเทพมุนี';
   const hasPortrait = !portraitFailed;
@@ -694,9 +860,9 @@ export default function DhammaPlayerPage() {
             layoutMode === 'blend'
               ? 'inset-y-0 left-0 hidden w-[56%] px-4 opacity-75 scale-100 md:flex'
               : layoutMode === 'compact'
-              ? 'left-6 top-14 h-20 w-36 rounded-2xl opacity-90 scale-100 shadow-lg md:left-10 md:top-16'
+              ? 'left-6 top-8 h-20 w-36 rounded-2xl opacity-90 scale-100 shadow-lg md:left-10 md:top-10'
               : layoutMode === 'floating'
-              ? 'left-1/2 top-14 h-36 w-64 -translate-x-1/2 rounded-3xl opacity-95 scale-100 shadow-2xl'
+              ? 'left-1/2 top-8 h-36 w-64 -translate-x-1/2 rounded-3xl opacity-95 scale-100 shadow-2xl'
               : 'inset-y-0 left-0 hidden w-[56%] opacity-0 scale-95 md:flex'
           }`}
         >
@@ -749,56 +915,6 @@ export default function DhammaPlayerPage() {
         onEnded={() => setIsPlaying(false)}
       />
 
-      {/* แถบปุ่มมุมบนซ้าย: เลือกรูปแบบ + แสงเงา + เปิดเพลย์ลิสต์ */}
-      <div className="fixed left-5 top-4 z-30 flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-2.5 py-1.5 backdrop-blur-md">
-        <div className="flex items-center gap-0.5 rounded-full bg-white/5 p-0.5">
-          {LAYOUT_MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => {
-                setLayoutMode(m.id);
-                showToast(`รูปแบบ: ${m.label}`);
-              }}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-all duration-300 ${
-                layoutMode === m.id
-                  ? 'bg-white/85 text-black shadow-sm'
-                  : 'text-white/70 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            const next = (motionIdx + 1) % MOTION_MODES.length;
-            setMotionIdx(next);
-            showToast(MOTION_MODES[next].label);
-          }}
-          title="ปรับการเคลื่อนไหวพื้นหลัง"
-          className={`rounded-full p-1.5 transition ${
-            activeMotion.id !== 'off' ? 'text-white/90 hover:bg-white/10' : 'text-white/40 hover:bg-white/10'
-          }`}
-        >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M2 12c2-4 5-6 10-6s8 2 10 6c-2 4-5 6-10 6s-8-2-10-6Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsDrawerOpen(true)}
-          title="เลือกตอนจากเพลย์ลิสต์"
-          className="rounded-full px-2.5 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
-        >
-          เพลย์ลิสต์ ({episodes.length})
-        </button>
-      </div>
-
       {isLoading ? (
         <div className="relative z-10 flex min-h-screen items-center justify-center text-white/70">
           กำลังสุ่มเลือกคำสอน...
@@ -812,10 +928,10 @@ export default function DhammaPlayerPage() {
         <main
           className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-32 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
             layoutMode === 'compact'
-              ? 'pt-36 md:pt-40'
+              ? 'pt-32 md:pt-36'
               : layoutMode === 'floating'
-              ? 'pt-52 md:pt-56'
-              : 'pt-16 md:flex-row md:items-center md:pt-8'
+              ? 'pt-48 md:pt-52'
+              : 'pt-10 md:flex-row md:items-center md:pt-8'
           }`}
         >
           {layoutMode === 'blend' || layoutMode === 'off' ? (
@@ -829,12 +945,12 @@ export default function DhammaPlayerPage() {
           <section
             className={`relative flex flex-col justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               layoutMode === 'compact'
-                ? 'mx-auto h-[64vh] w-full max-w-4xl md:h-[72vh]'
+                ? 'mx-auto h-[68vh] w-full max-w-4xl md:h-[76vh]'
                 : layoutMode === 'floating'
-                ? 'mx-auto h-[56vh] w-full max-w-4xl md:h-[62vh]'
+                ? 'mx-auto h-[60vh] w-full max-w-4xl md:h-[66vh]'
                 : layoutMode === 'off'
-                ? 'mx-auto h-[72vh] w-full max-w-4xl md:h-[88vh]'
-                : 'h-[66vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
+                ? 'mx-auto h-[76vh] w-full max-w-4xl md:h-[88vh]'
+                : 'h-[70vh] w-full md:h-[88vh] md:w-[56%] lg:w-[54%]'
             }`}
           >
             {showResumeScroll && (
@@ -897,7 +1013,7 @@ export default function DhammaPlayerPage() {
         </main>
       )}
 
-      {/* แผงควบคุมด้านล่าง: รวมปุ่มเล่น/ย้อน/ข้าม/วนซ้ำ + ระดับเสียง + ย่อขยายฟอนต์ + จานสี + ความเร็ว */}
+      {/* แผงควบคุมด้านล่าง: รวมปุ่มทั้งหมดไว้ที่เดียว */}
       <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
         <div className="max-w-xl">
           <p className="truncate text-sm font-bold text-white/95 sm:text-base">{displayTitle}</p>
@@ -929,7 +1045,7 @@ export default function DhammaPlayerPage() {
             <span className="text-[10px] tabular-nums text-white/65">{formatTime(duration)}</span>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-white/80">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-white/80">
             <button
               type="button"
               onClick={() => jumpSegment(-1)}
@@ -1019,7 +1135,7 @@ export default function DhammaPlayerPage() {
               </button>
             </div>
 
-            {/* ปุ่มไอคอนจานสี กดวนเปลี่ยนโทนสีไปเรื่อยๆ */}
+            {/* ปุ่มไอคอนจานสี กดวนเปลี่ยนทั้ง 15 โทนสี */}
             <button
               type="button"
               onClick={cycleColorTheme}
@@ -1049,11 +1165,38 @@ export default function DhammaPlayerPage() {
             >
               {activeSpeed}x
             </button>
+
+            {/* ปุ่มไอคอนเลเอาต์ 4 แบบ (แนวทางที่ 1: ไอคอนย่อสัดส่วนหน้าจอตามโหมดจริง) */}
+            <button
+              type="button"
+              onClick={cycleLayoutMode}
+              title={`รูปแบบการแสดงผล: ${activeLayoutLabel} (V)`}
+              aria-label="เปลี่ยนรูปแบบการแสดงผล"
+              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+            >
+              <LayoutModeIcon mode={layoutMode} />
+            </button>
+
+            {/* ปุ่มไอคอนเพลย์ลิสต์ (แผ่นกระดาษพับมุม) */}
+            <button
+              type="button"
+              onClick={() => setIsDrawerOpen(true)}
+              title={`เปิดเพลย์ลิสต์ (${episodes.length} ตอน)`}
+              aria-label="เปิดเพลย์ลิสต์"
+              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </button>
           </div>
         </div>
       </footer>
 
-      {/* Drawer เพลย์ลิสต์: กดเลือกแล้วเล่นทันที */}
+      {/* Drawer เพลย์ลิสต์: กดเลือกแล้วเล่นทันที + เปลี่ยนสีพื้นหลังอัตโนมัติ */}
       {isDrawerOpen && (
         <div
           onClick={(e) => {
@@ -1063,7 +1206,7 @@ export default function DhammaPlayerPage() {
         >
           <div className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-zinc-900/95 p-6 shadow-2xl backdrop-blur-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">เพลย์ลิสต์คำสอน</h2>
+              <h2 className="text-lg font-bold">เพลย์ลิสต์คำสอน ({episodes.length})</h2>
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
