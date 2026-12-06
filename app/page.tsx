@@ -30,6 +30,15 @@ interface ThemePalette {
   orbs: [number, number, number][];
 }
 
+type ViewMode = 'full' | 'clean' | 'compact' | 'floating';
+
+const VIEW_MODES: { id: ViewMode; label: string }[] = [
+  { id: 'full', label: 'ปกเต็ม+ควบคุม' },
+  { id: 'clean', label: 'ปกคลีน' },
+  { id: 'compact', label: 'หัวเล็กอ่านยาว' },
+  { id: 'floating', label: 'การ์ดลอย' },
+];
+
 const THEMES: ThemePalette[] = [
   {
     id: 'amber',
@@ -169,6 +178,7 @@ export default function DhammaPlayerPage() {
   const [speedIdx, setSpeedIdx] = useState(1);
   const [loopSegment, setLoopSegment] = useState(false);
 
+  const [viewMode, setViewMode] = useState<ViewMode>('full');
   const [themeIdx, setThemeIdx] = useState(0);
   const [motionIdx, setMotionIdx] = useState(0);
 
@@ -387,6 +397,15 @@ export default function DhammaPlayerPage() {
     });
   }, [showToast]);
 
+  const cycleViewMode = useCallback(() => {
+    setViewMode((prev) => {
+      const idx = VIEW_MODES.findIndex((m) => m.id === prev);
+      const nextMode = VIEW_MODES[(idx + 1) % VIEW_MODES.length];
+      showToast(`มุมมอง: ${nextMode.label}`);
+      return nextMode.id;
+    });
+  }, [showToast]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -498,7 +517,7 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     applyDepthStyles(activeIdxRef.current, currentTime);
-  }, [transcript, currentTime, applyDepthStyles]);
+  }, [transcript, currentTime, viewMode, applyDepthStyles]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -537,12 +556,15 @@ export default function DhammaPlayerPage() {
       } else if (e.key.toLowerCase() === 'l') {
         e.preventDefault();
         toggleLoop();
+      } else if (e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        cycleViewMode();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, jumpSegment, toggleLoop]);
+  }, [togglePlay, jumpSegment, toggleLoop, cycleViewMode]);
 
   const handleUserScroll = () => {
     userScrollingRef.current = true;
@@ -643,6 +665,316 @@ export default function DhammaPlayerPage() {
     );
   };
 
+  const renderCoverArt = (sizeClass = 'h-full w-full') => {
+    if (!coverFailed && coverSrc) {
+      return (
+        <img
+          src={coverSrc}
+          alt={displayTitle}
+          onError={() => setCoverFailed(true)}
+          className={`absolute inset-0 ${sizeClass} scale-[1.03] object-cover transition-transform duration-700 group-hover:scale-[1.06]`}
+        />
+      );
+    }
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#5c2309] via-[#2b0e04] to-[#120502] p-6 text-center">
+        <div className="relative flex h-28 w-28 items-center justify-center">
+          <div className="absolute inset-0 animate-pulse rounded-full bg-amber-400/25 blur-2xl" />
+          <svg
+            className="h-20 w-20 text-amber-100/90 drop-shadow-[0_0_24px_rgba(255,215,140,0.5)]"
+            viewBox="0 0 120 120"
+            fill="none"
+          >
+            <path
+              d="M60 18C50 38 45 55 45 72C45 81 51.7 88 60 88C68.3 88 75 81 75 72C75 55 70 38 60 18Z"
+              fill="currentColor"
+              fillOpacity="0.9"
+            />
+            <path
+              d="M60 88C42 88 26 76 18 56C33 52 49 58 60 72C71 58 87 52 102 56C94 76 78 88 60 88Z"
+              fill="currentColor"
+              fillOpacity="0.55"
+            />
+            <circle cx="60" cy="54" r="5" fill="#fff" />
+          </svg>
+        </div>
+      </div>
+    );
+  };
+
+  const renderTopFloatingBar = () => (
+    <div className="absolute inset-x-0 top-3.5 z-20 flex justify-center px-3">
+      <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-2 py-1.5 shadow-lg backdrop-blur-xl">
+        <button
+          type="button"
+          onClick={() => setIsSourceModalOpen(true)}
+          title="เลือกแหล่งเสียงหรือไฟล์จากเครื่อง"
+          className="rounded-full p-2 text-white/85 transition hover:bg-white/15 hover:text-white"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = (themeIdx + 1) % THEMES.length;
+            setThemeIdx(next);
+            showToast(`ธีมพื้นหลัง: ${THEMES[next].label}`);
+          }}
+          title="เปลี่ยนโทนสีพื้นหลัง (4 โทน)"
+          className="rounded-full p-2 text-white/85 transition hover:bg-white/15 hover:text-white"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = (motionIdx + 1) % MOTION_MODES.length;
+            setMotionIdx(next);
+            showToast(MOTION_MODES[next].label);
+          }}
+          title="ปรับการเคลื่อนไหวพื้นหลัง (ปกติ / ช้า / ปิด)"
+          className={`rounded-full p-2 transition ${
+            activeMotion.id !== 'off'
+              ? 'bg-white/20 text-white hover:bg-white/30'
+              : 'text-white/50 hover:bg-white/15'
+          }`}
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 12c2-4 5-6 10-6s8 2 10 6c-2 4-5 6-10 6s-8-2-10-6Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSearchQuery('');
+            setIsSearchOpen(true);
+            setTimeout(() => searchInputRef.current?.focus(), 40);
+          }}
+          title="ค้นหาคำสอน (Ctrl+K หรือ /)"
+          className="rounded-full bg-white p-2 text-black shadow-sm transition hover:scale-105"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = (speedIdx + 1) % SPEEDS.length;
+            setSpeedIdx(next);
+            showToast(`ความเร็วเสียง ${SPEEDS[next]}x`);
+          }}
+          title="ปรับความเร็วเสียง (0.75x - 1.5x)"
+          className="min-w-[42px] rounded-full px-2.5 py-1 text-[11px] font-semibold text-white/95 transition hover:bg-white/15"
+        >
+          {activeSpeed}x
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderVerticalVolume = () => (
+    <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1.5 opacity-90 transition group-hover:opacity-100">
+      <div className="volume-track-wrap" title="ปรับระดับเสียง">
+        <div className="volume-fill" style={{ height: `${volume}%` }} />
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={volume}
+          onChange={(e) => setVolume(Number(e.target.value))}
+          className="volume-input-vertical"
+          aria-label="ระดับเสียง"
+        />
+      </div>
+      <svg className="h-3.5 w-3.5 text-white/85 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M11 5L6 9H2v6h4l5 4V5zm4.5 7c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+      </svg>
+    </div>
+  );
+
+  const renderTransportControls = (compactSize = false) => (
+    <div className="flex items-center justify-center gap-4 px-2">
+      <button
+        type="button"
+        onClick={() => seekTo(currentTime - 15, isPlaying)}
+        title="ย้อนหลัง 15 วินาที"
+        className="rounded-full p-1.5 text-xs font-semibold text-white/80 transition hover:bg-white/15 hover:text-white"
+      >
+        -15s
+      </button>
+
+      <button
+        type="button"
+        onClick={() => jumpSegment(-1)}
+        title="ย้อนท่อนก่อนหน้า (ลูกศรขึ้น)"
+        className="rounded-full p-1.5 text-white/95 transition hover:scale-110 hover:text-white active:scale-95"
+      >
+        <svg className={compactSize ? 'h-5 w-5' : 'h-6 w-6'} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        onClick={togglePlay}
+        title="เล่น / หยุด (Spacebar)"
+        aria-label="เล่นหรือหยุดชั่วคราว"
+        className={`flex items-center justify-center rounded-full bg-white/95 text-black shadow-[0_0_26px_rgba(255,255,255,0.45)] transition hover:scale-105 hover:bg-white active:scale-95 ${
+          compactSize ? 'p-2.5' : 'p-3.5'
+        }`}
+      >
+        {isPlaying ? (
+          <svg className={compactSize ? 'h-5 w-5' : 'h-6 w-6'} viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        ) : (
+          <svg className={`ml-0.5 ${compactSize ? 'h-5 w-5' : 'h-6 w-6'}`} viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => jumpSegment(1)}
+        title="ข้ามท่อนถัดไป (ลูกศรลง)"
+        className="rounded-full p-1.5 text-white/95 transition hover:scale-110 hover:text-white active:scale-95"
+      >
+        <svg className={compactSize ? 'h-5 w-5' : 'h-6 w-6'} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        onClick={toggleLoop}
+        title="วนซ้ำท่อนปัจจุบัน (กด L)"
+        className={`rounded-full p-1.5 transition ${
+          loopSegment
+            ? 'bg-white text-black'
+            : 'text-white/80 hover:bg-white/15 hover:text-white'
+        }`}
+      >
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m17 2 4 4-4 4" />
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <path d="m7 22-4-4 4-4" />
+          <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+        </svg>
+      </button>
+    </div>
+  );
+
+  const renderProgressBar = () => (
+    <div className="flex w-full items-center gap-3">
+      <span className="w-10 text-right text-[11px] font-medium tabular-nums text-white/80">
+        {formatTime(currentTime)}
+      </span>
+      <div className="relative flex flex-1 items-center">
+        <input
+          type="range"
+          min={0}
+          max={duration || 100}
+          step={0.1}
+          value={currentTime}
+          onChange={(e) => {
+            isScrubbingRef.current = true;
+            setCurrentTime(parseFloat(e.target.value));
+          }}
+          onMouseUp={(e) => {
+            isScrubbingRef.current = false;
+            seekTo(parseFloat(e.currentTarget.value), isPlaying);
+          }}
+          onTouchEnd={(e) => {
+            isScrubbingRef.current = false;
+            seekTo(parseFloat(e.currentTarget.value), isPlaying);
+          }}
+          className="spicy-progress w-full"
+          aria-label="แถบเวลา"
+        />
+      </div>
+      <span className="w-10 text-[11px] font-medium tabular-nums text-white/80">
+        {formatTime(duration)}
+      </span>
+    </div>
+  );
+
+  const renderLyricsPane = (extraClass = '') => (
+    <section className={`relative flex w-full flex-col justify-center ${extraClass}`}>
+      {showResumeScroll && (
+        <button
+          type="button"
+          onClick={() => {
+            userScrollingRef.current = false;
+            setShowResumeScroll(false);
+            if (activeIdxRef.current !== -1) {
+              scrollToActiveLine(activeIdxRef.current, true);
+            }
+          }}
+          className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-black shadow-lg transition hover:scale-105"
+        >
+          กลับไปท่อนที่กำลังพูด
+        </button>
+      )}
+
+      <div
+        ref={lyricsContainerRef}
+        onWheel={handleUserScroll}
+        onTouchMove={handleUserScroll}
+        className="lyrics-scroll-area h-full w-full space-y-6 overflow-y-auto scroll-smooth px-2 py-[24vh] sm:space-y-7 sm:px-6"
+      >
+        {transcript.map((seg, idx) => (
+          <div
+            key={`${seg.start}-${idx}`}
+            data-idx={idx}
+            onClick={() => {
+              userScrollingRef.current = false;
+              setShowResumeScroll(false);
+              seekTo(seg.start, true);
+            }}
+            className="lyric-line group relative flex cursor-pointer items-start justify-between gap-4 rounded-2xl py-1.5"
+          >
+            <div className="flex-1 text-2xl font-semibold leading-[1.45] tracking-tight sm:text-3xl lg:text-[2.1rem]">
+              <span className="lyric-text">{seg.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCopyLine(seg);
+              }}
+              title="คัดลอกคำสอนพร้อมเวลาท่อนนี้"
+              className="btn-copy-line mt-1.5 shrink-0 rounded-full bg-white/10 p-2 text-white/90 opacity-0 transition hover:bg-white/25 group-hover:opacity-100"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+              </svg>
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div className="relative min-h-screen w-full text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
@@ -669,20 +1001,44 @@ export default function DhammaPlayerPage() {
         onEnded={() => setIsPlaying(false)}
       />
 
-      <div className="relative z-20 mx-auto flex max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 lg:px-14">
+      {/* Top Bar: Episode Count + 4 View Mode Switcher + Episode Drawer */}
+      <div className="relative z-20 mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 pt-4 sm:px-8 lg:px-14">
         <span className="text-xs font-medium text-white/65">
           คลังคำสอน • {episodes.length} ตอนพร้อมคำบรรยาย
         </span>
-        <button
-          type="button"
-          onClick={() => setIsDrawerOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl transition hover:bg-black/60"
-        >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 6h16M4 12h16M4 18h10" />
-          </svg>
-          <span>เลือกตอน ({episodes.length})</span>
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 p-1 backdrop-blur-xl">
+            {VIEW_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setViewMode(m.id);
+                  showToast(`มุมมอง: ${m.label}`);
+                }}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                  viewMode === m.id
+                    ? 'bg-white text-black shadow-sm'
+                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsDrawerOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl transition hover:bg-black/60"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            <span>เลือกตอน ({episodes.length})</span>
+          </button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -694,255 +1050,87 @@ export default function DhammaPlayerPage() {
           <p className="text-lg font-medium">ยังไม่พบตอนที่มีไฟล์ซับไตเติล</p>
           <p className="text-sm text-white/55">ตรวจสอบไฟล์ใน public/transcripts/ และ index.json</p>
         </div>
+      ) : viewMode === 'compact' ? (
+        /* แบบที่ 3: หัวเล็กอ่านยาว (คล้าย 03.jpg) */
+        <main className="relative z-10 mx-auto flex min-h-[calc(100vh-56px)] w-full max-w-[1160px] flex-col px-5 py-6 sm:px-8 lg:px-12">
+          <div className="mb-4 flex flex-col justify-between gap-4 rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50">
+                {renderCoverArt()}
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-bold text-white sm:text-xl">{displayTitle}</h1>
+                <p className="text-xs text-white/70">พระมงคลเทพมุนี (หลวงปู่วัดปากน้ำ)</p>
+                <div className="mt-2">{renderProgressBar()}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {renderTransportControls(true)}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setIsSearchOpen(true);
+                  setTimeout(() => searchInputRef.current?.focus(), 40);
+                }}
+                className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
+              >
+                ค้นหา
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSourceModalOpen(true)}
+                className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
+              >
+                แหล่งเสียง
+              </button>
+            </div>
+          </div>
+
+          {renderLyricsPane('h-[66vh] flex-1')}
+        </main>
+      ) : viewMode === 'floating' ? (
+        /* แบบที่ 4: การ์ดลอยเหนือเนื้อเพลง (คล้าย 04.jpg) */
+        <main className="relative z-10 mx-auto flex min-h-[calc(100vh-56px)] w-full max-w-[1280px] flex-col items-center px-5 py-4 sm:px-8">
+          <div className="relative z-20 mb-4 w-full max-w-[340px] rounded-3xl border border-white/15 bg-black/55 p-4 shadow-[0_24px_64px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
+            <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-white/10">
+              {renderCoverArt()}
+              {renderTopFloatingBar()}
+              {renderVerticalVolume()}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-black/85 to-transparent" />
+              <div className="absolute inset-x-0 bottom-3 z-20">{renderTransportControls(true)}</div>
+            </div>
+            <div className="mt-3">{renderProgressBar()}</div>
+            <div className="mt-2 text-center">
+              <h1 className="truncate text-base font-bold text-white">{displayTitle}</h1>
+              <p className="text-xs text-white/70">พระมงคลเทพมุนี • {activeTheme.label}</p>
+            </div>
+          </div>
+
+          {renderLyricsPane('h-[48vh] max-w-4xl')}
+        </main>
       ) : (
-        <main className="relative z-10 mx-auto flex min-h-[calc(100vh-52px)] w-full max-w-[1440px] flex-col items-center justify-center gap-8 px-5 py-6 sm:px-8 lg:flex-row lg:gap-16 lg:px-14 lg:py-0">
+        /* แบบที่ 1 (ปกเต็ม+ควบคุม คล้าย 01.jpg) และ แบบที่ 2 (ปกคลีน คล้าย 02.jpg) */
+        <main className="relative z-10 mx-auto flex min-h-[calc(100vh-56px)] w-full max-w-[1440px] flex-col items-center justify-center gap-8 px-5 py-6 sm:px-8 lg:flex-row lg:gap-16 lg:px-14 lg:py-0">
           <section className="flex w-full max-w-[360px] shrink-0 flex-col items-center sm:max-w-[400px] lg:w-[410px]">
             <div className="group relative aspect-square w-full select-none overflow-hidden rounded-[28px] border border-white/15 bg-black/50 shadow-[0_32px_80px_rgba(0,0,0,0.62)]">
-              {!coverFailed && coverSrc ? (
-                <img
-                  src={coverSrc}
-                  alt={displayTitle}
-                  onError={() => setCoverFailed(true)}
-                  className="absolute inset-0 h-full w-full scale-[1.03] object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#5c2309] via-[#2b0e04] to-[#120502] p-6 text-center">
-                  <div className="relative flex h-36 w-36 items-center justify-center">
-                    <div className="absolute inset-0 animate-pulse rounded-full bg-amber-400/25 blur-2xl" />
-                    <svg
-                      className="h-28 w-28 text-amber-100/90 drop-shadow-[0_0_24px_rgba(255,215,140,0.5)]"
-                      viewBox="0 0 120 120"
-                      fill="none"
-                    >
-                      <path
-                        d="M60 18C50 38 45 55 45 72C45 81 51.7 88 60 88C68.3 88 75 81 75 72C75 55 70 38 60 18Z"
-                        fill="currentColor"
-                        fillOpacity="0.9"
-                      />
-                      <path
-                        d="M60 88C42 88 26 76 18 56C33 52 49 58 60 72C71 58 87 52 102 56C94 76 78 88 60 88Z"
-                        fill="currentColor"
-                        fillOpacity="0.55"
-                      />
-                      <path
-                        d="M60 92C45 92 31 86 22 76C34 75 48 80 60 88C72 80 86 75 98 76C89 86 75 92 60 92Z"
-                        fill="currentColor"
-                        fillOpacity="0.35"
-                      />
-                      <circle cx="60" cy="54" r="5" fill="#fff" />
-                    </svg>
+              {renderCoverArt()}
+
+              {viewMode === 'full' && (
+                <>
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+                  {renderTopFloatingBar()}
+                  {renderVerticalVolume()}
+                  <div className="absolute inset-x-0 bottom-4 z-20 px-4">
+                    {renderTransportControls(false)}
                   </div>
-                </div>
+                </>
               )}
-
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
-
-              <div className="absolute inset-x-0 top-3.5 z-20 flex justify-center px-3">
-                <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 px-2 py-1.5 shadow-lg backdrop-blur-xl">
-                  <button
-                    type="button"
-                    onClick={() => setIsSourceModalOpen(true)}
-                    title="เลือกแหล่งเสียงหรือไฟล์จากเครื่อง"
-                    className="rounded-full p-2 text-white/85 transition hover:bg-white/15 hover:text-white"
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9 18V5l12-2v13" />
-                      <circle cx="6" cy="18" r="3" />
-                      <circle cx="18" cy="16" r="3" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = (themeIdx + 1) % THEMES.length;
-                      setThemeIdx(next);
-                      showToast(`ธีมพื้นหลัง: ${THEMES[next].label}`);
-                    }}
-                    title="เปลี่ยนโทนสีพื้นหลัง (4 โทน)"
-                    className="rounded-full p-2 text-white/85 transition hover:bg-white/15 hover:text-white"
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-                      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-                      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-                      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-                      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = (motionIdx + 1) % MOTION_MODES.length;
-                      setMotionIdx(next);
-                      showToast(MOTION_MODES[next].label);
-                    }}
-                    title="ปรับการเคลื่อนไหวพื้นหลัง (ปกติ / ช้า / ปิด)"
-                    className={`rounded-full p-2 transition ${
-                      activeMotion.id !== 'off'
-                        ? 'bg-white/20 text-white hover:bg-white/30'
-                        : 'text-white/50 hover:bg-white/15'
-                    }`}
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 12c2-4 5-6 10-6s8 2 10 6c-2 4-5 6-10 6s-8-2-10-6Z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setIsSearchOpen(true);
-                      setTimeout(() => searchInputRef.current?.focus(), 40);
-                    }}
-                    title="ค้นหาคำสอน (Ctrl+K หรือ /)"
-                    className="rounded-full bg-white p-2 text-black shadow-sm transition hover:scale-105"
-                  >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="11" cy="11" r="8" />
-                      <path d="m21 21-4.3-4.3" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = (speedIdx + 1) % SPEEDS.length;
-                      setSpeedIdx(next);
-                      showToast(`ความเร็วเสียง ${SPEEDS[next]}x`);
-                    }}
-                    title="ปรับความเร็วเสียง (0.75x - 1.5x)"
-                    className="min-w-[42px] rounded-full px-2.5 py-1 text-[11px] font-semibold text-white/95 transition hover:bg-white/15"
-                  >
-                    {activeSpeed}x
-                  </button>
-                </div>
-              </div>
-
-              <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1.5 opacity-90 transition group-hover:opacity-100">
-                <div className="volume-track-wrap" title="ปรับระดับเสียง">
-                  <div className="volume-fill" style={{ height: `${volume}%` }} />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={volume}
-                    onChange={(e) => setVolume(Number(e.target.value))}
-                    className="volume-input-vertical"
-                    aria-label="ระดับเสียง"
-                  />
-                </div>
-                <svg className="h-3.5 w-3.5 text-white/85 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M11 5L6 9H2v6h4l5 4V5zm4.5 7c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
-                </svg>
-              </div>
-
-              <div className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-5 px-4">
-                <button
-                  type="button"
-                  onClick={() => seekTo(currentTime - 15, isPlaying)}
-                  title="ย้อนหลัง 15 วินาที"
-                  className="rounded-full p-2 text-xs font-semibold text-white/80 transition hover:bg-white/15 hover:text-white"
-                >
-                  -15s
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpSegment(-1)}
-                  title="ย้อนท่อนก่อนหน้า (ลูกศรขึ้น)"
-                  className="rounded-full p-2 text-white/95 transition hover:scale-110 hover:text-white active:scale-95"
-                >
-                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
-                  </svg>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  title="เล่น / หยุด (Spacebar)"
-                  aria-label="เล่นหรือหยุดชั่วคราว"
-                  className="flex items-center justify-center rounded-full bg-white/95 p-3.5 text-black shadow-[0_0_26px_rgba(255,255,255,0.45)] transition hover:scale-105 hover:bg-white active:scale-95"
-                >
-                  {isPlaying ? (
-                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                      <rect x="6" y="4" width="4" height="16" rx="1" />
-                      <rect x="14" y="4" width="4" height="16" rx="1" />
-                    </svg>
-                  ) : (
-                    <svg className="ml-0.5 h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                      <polygon points="6 3 20 12 6 21 6 3" />
-                    </svg>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpSegment(1)}
-                  title="ข้ามท่อนถัดไป (ลูกศรลง)"
-                  className="rounded-full p-2 text-white/95 transition hover:scale-110 hover:text-white active:scale-95"
-                >
-                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-                  </svg>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleLoop}
-                  title="วนซ้ำท่อนปัจจุบัน (กด L)"
-                  className={`rounded-full p-2 transition ${
-                    loopSegment
-                      ? 'bg-white text-black'
-                      : 'text-white/80 hover:bg-white/15 hover:text-white'
-                  }`}
-                >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m17 2 4 4-4 4" />
-                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-                    <path d="m7 22-4-4 4-4" />
-                    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-                  </svg>
-                </button>
-              </div>
             </div>
 
-            <div className="mt-5 flex w-full items-center gap-3">
-              <span className="w-10 text-right text-[11px] font-medium tabular-nums text-white/80">
-                {formatTime(currentTime)}
-              </span>
-              <div className="relative flex flex-1 items-center">
-                <input
-                  type="range"
-                  min={0}
-                  max={duration || 100}
-                  step={0.1}
-                  value={currentTime}
-                  onChange={(e) => {
-                    isScrubbingRef.current = true;
-                    setCurrentTime(parseFloat(e.target.value));
-                  }}
-                  onMouseUp={(e) => {
-                    isScrubbingRef.current = false;
-                    seekTo(parseFloat(e.currentTarget.value), isPlaying);
-                  }}
-                  onTouchEnd={(e) => {
-                    isScrubbingRef.current = false;
-                    seekTo(parseFloat(e.currentTarget.value), isPlaying);
-                  }}
-                  className="spicy-progress w-full"
-                  aria-label="แถบเวลา"
-                />
-              </div>
-              <span className="w-10 text-[11px] font-medium tabular-nums text-white/80">
-                {formatTime(duration)}
-              </span>
-            </div>
+            <div className="mt-5 w-full">{renderProgressBar()}</div>
 
             <div className="mt-3 w-full text-center">
               <h1 className="text-xl font-bold tracking-tight text-white drop-shadow-sm sm:text-2xl">
@@ -951,75 +1139,56 @@ export default function DhammaPlayerPage() {
               <p className="mt-1 text-sm font-normal text-white/75">
                 พระมงคลเทพมุนี (หลวงปู่วัดปากน้ำ)
               </p>
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-white/70">
-                <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
-                  {sourceMode === 'stream' ? 'สตรีมคำสอน' : 'ไฟล์จากเครื่อง'}
-                </span>
-                <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
-                  {activeTheme.label}
-                </span>
-                <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
-                  {activeMotion.label}
-                </span>
-              </div>
-            </div>
-          </section>
 
-          <section className="relative flex h-[54vh] w-full flex-col justify-center lg:h-[85vh] lg:flex-1">
-            {showResumeScroll && (
-              <button
-                type="button"
-                onClick={() => {
-                  userScrollingRef.current = false;
-                  setShowResumeScroll(false);
-                  if (activeIdxRef.current !== -1) {
-                    scrollToActiveLine(activeIdxRef.current, true);
-                  }
-                }}
-                className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-black shadow-lg transition hover:scale-105"
-              >
-                กลับไปท่อนที่กำลังพูด
-              </button>
-            )}
-
-            <div
-              ref={lyricsContainerRef}
-              onWheel={handleUserScroll}
-              onTouchMove={handleUserScroll}
-              className="lyrics-scroll-area h-full w-full space-y-6 overflow-y-auto scroll-smooth px-2 py-[24vh] sm:space-y-7 sm:px-6"
-            >
-              {transcript.map((seg, idx) => (
-                <div
-                  key={`${seg.start}-${idx}`}
-                  data-idx={idx}
-                  onClick={() => {
-                    userScrollingRef.current = false;
-                    setShowResumeScroll(false);
-                    seekTo(seg.start, true);
-                  }}
-                  className="lyric-line group relative flex cursor-pointer items-start justify-between gap-4 rounded-2xl py-1.5"
-                >
-                  <div className="flex-1 text-2xl font-semibold leading-[1.45] tracking-tight sm:text-3xl lg:text-[2.1rem]">
-                    <span className="lyric-text">{seg.text}</span>
-                  </div>
+              {viewMode === 'clean' ? (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCopyLine(seg);
-                    }}
-                    title="คัดลอกคำสอนพร้อมเวลาท่อนนี้"
-                    className="btn-copy-line mt-1.5 shrink-0 rounded-full bg-white/10 p-2 text-white/90 opacity-0 transition hover:bg-white/25 group-hover:opacity-100"
+                    onClick={togglePlay}
+                    className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black shadow transition hover:scale-105"
                   >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                    </svg>
+                    {isPlaying ? 'หยุดชั่วคราว' : 'เล่นคำสอน'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (themeIdx + 1) % THEMES.length;
+                      setThemeIdx(next);
+                      showToast(`ธีมพื้นหลัง: ${THEMES[next].label}`);
+                    }}
+                    className="rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-xs text-white/85 backdrop-blur-md hover:bg-black/55"
+                  >
+                    ธีม: {activeTheme.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setIsSearchOpen(true);
+                      setTimeout(() => searchInputRef.current?.focus(), 40);
+                    }}
+                    className="rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-xs text-white/85 backdrop-blur-md hover:bg-black/55"
+                  >
+                    ค้นหา
                   </button>
                 </div>
-              ))}
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-white/70">
+                  <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
+                    {sourceMode === 'stream' ? 'สตรีมคำสอน' : 'ไฟล์จากเครื่อง'}
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
+                    {activeTheme.label}
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 backdrop-blur-md">
+                    {activeMotion.label}
+                  </span>
+                </div>
+              )}
             </div>
           </section>
+
+          {renderLyricsPane('h-[54vh] lg:h-[85vh] lg:flex-1')}
         </main>
       )}
 
