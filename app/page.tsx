@@ -32,10 +32,12 @@ interface ThemePalette {
 
 type PortraitMode = 'blend' | 'box' | 'off';
 
+const PORTRAIT_SRC = '/luangpu.jpg';
+
 const PORTRAIT_MODES: { id: PortraitMode; label: string }[] = [
   { id: 'blend', label: 'รูป: กลืนฉากหลัง' },
   { id: 'box', label: 'รูป: กล่องสี่เหลี่ยม' },
-  { id: 'off', label: 'รูป: ปิด (เห็นแต่ฉากหลัง)' },
+  { id: 'off', label: 'รูป: ปิด' },
 ];
 
 const THEMES: ThemePalette[] = [
@@ -166,7 +168,6 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
   return new Promise((resolve) => {
     if (!imgUrl) return resolve(null);
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
         const c = document.createElement('canvas');
@@ -184,8 +185,7 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
         let count = 0;
 
         for (let i = 0; i < data.length; i += 4) {
-          const a = data[i + 3];
-          if (a < 128) continue;
+          if (data[i + 3] < 128) continue;
           rSum += data[i];
           gSum += data[i + 1];
           bSum += data[i + 2];
@@ -198,25 +198,24 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
         const bAvg = bSum / count;
 
         const base: [number, number, number] = [
-          clampByte(rAvg * 0.22),
-          clampByte(gAvg * 0.22),
-          clampByte(bAvg * 0.22),
+          clampByte(rAvg * 0.24),
+          clampByte(gAvg * 0.24),
+          clampByte(bAvg * 0.24),
         ];
-
         const warmBright: [number, number, number] = [
-          clampByte(rAvg * 1.15 + 24),
+          clampByte(rAvg * 1.18 + 26),
           clampByte(gAvg * 1.05 + 14),
-          clampByte(bAvg * 0.9 + 8),
+          clampByte(bAvg * 0.92 + 8),
         ];
         const midTone: [number, number, number] = [
-          clampByte(rAvg * 0.92),
-          clampByte(gAvg * 0.85),
+          clampByte(rAvg * 0.95),
+          clampByte(gAvg * 0.86),
           clampByte(bAvg * 0.82),
         ];
         const softAccent: [number, number, number] = [
-          clampByte(rAvg * 1.25 + 32),
-          clampByte(gAvg * 1.1 + 18),
-          clampByte(bAvg * 0.95 + 12),
+          clampByte(rAvg * 1.28 + 34),
+          clampByte(gAvg * 1.12 + 18),
+          clampByte(bAvg * 0.96 + 12),
         ];
         const shadowDark: [number, number, number] = [
           clampByte(rAvg * 0.14),
@@ -225,8 +224,8 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
         ];
 
         resolve({
-          id: 'auto-cover',
-          label: 'สีตามรูปตอน',
+          id: 'auto-luangpu',
+          label: 'สีตามรูปหลวงปู่',
           base,
           orbs: [warmBright, midTone, softAccent, shadowDark, midTone, shadowDark],
         });
@@ -244,7 +243,7 @@ export default function DhammaPlayerPage() {
   const [currentEp, setCurrentEp] = useState<Episode | null>(null);
   const [transcript, setTranscript] = useState<TranscriptSegment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [coverFailed, setCoverFailed] = useState(false);
+  const [portraitFailed, setPortraitFailed] = useState(false);
 
   const [sourceMode, setSourceMode] = useState<'stream' | 'local'>('stream');
   const [localAudioName, setLocalAudioName] = useState('ยังไม่ได้เลือกไฟล์');
@@ -310,6 +309,12 @@ export default function DhammaPlayerPage() {
   }, []);
 
   useEffect(() => {
+    extractPaletteFromImage(PORTRAIT_SRC).then((pal) => {
+      if (pal) setAutoTheme(pal);
+    });
+  }, []);
+
+  useEffect(() => {
     async function loadData() {
       try {
         const [rssRes, indexRes] = await Promise.all([
@@ -338,7 +343,6 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     if (!currentEp) return;
-    setCoverFailed(false);
     setCustomTitle(null);
     setTranscript([]);
     setCurrentTime(0);
@@ -347,14 +351,6 @@ export default function DhammaPlayerPage() {
     activeIdxRef.current = -1;
     userScrollingRef.current = false;
     setShowResumeScroll(false);
-
-    if (currentEp.image) {
-      extractPaletteFromImage(currentEp.image).then((pal) => {
-        setAutoTheme(pal);
-      });
-    } else {
-      setAutoTheme(null);
-    }
 
     if (sourceMode === 'stream') {
       fetch(`/transcripts/${encodeURIComponent(currentEp.title.trim())}.json`)
@@ -509,7 +505,7 @@ export default function DhammaPlayerPage() {
     const nextIdx = themeIdx + 1;
     if (nextIdx >= THEMES.length && autoTheme) {
       setUseAutoColor(true);
-      showToast('ธีม: สีตามรูปตอน (อัตโนมัติ)');
+      showToast(`ธีม: ${autoTheme.label}`);
     } else {
       setUseAutoColor(false);
       const wrapped = nextIdx % THEMES.length;
@@ -746,8 +742,7 @@ export default function DhammaPlayerPage() {
   const activeMotion = MOTION_MODES[motionIdx] || MOTION_MODES[0];
   const activeSpeed = SPEEDS[speedIdx] ?? 1.0;
   const displayTitle = customTitle || currentEp?.title || 'คลังคำสอนพระมงคลเทพมุนี';
-  const epImage = currentEp?.image || '';
-  const hasValidImage = Boolean(epImage && !coverFailed);
+  const hasPortrait = !portraitFailed;
 
   const filteredEpisodes = episodes.filter((ep) =>
     ep.title.toLowerCase().includes(episodeSearch.toLowerCase())
@@ -777,21 +772,21 @@ export default function DhammaPlayerPage() {
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
 
-      {/* โหมด 1: รูปจากพอดแคสต์กลืนไปกับฉากหลังด้านซ้าย (ไม่มีขอบตัดแข็ง) */}
-      {portraitMode === 'blend' && hasValidImage && (
+      {/* โหมด 1: รูปหลวงปู่จากเครื่องกลืนไปกับฉากหลังด้านซ้ายแบบไม่เห็นขอบ */}
+      {portraitMode === 'blend' && hasPortrait && (
         <div
           className="pointer-events-none fixed inset-y-0 left-0 z-[1] hidden w-[52%] md:block"
           style={{
             WebkitMaskImage:
-              'radial-gradient(ellipse 78% 82% at 42% 48%, rgba(0,0,0,0.92) 25%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)',
+              'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
             maskImage:
-              'radial-gradient(ellipse 78% 82% at 42% 48%, rgba(0,0,0,0.92) 25%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0) 100%)',
+              'radial-gradient(ellipse 76% 80% at 42% 48%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.42) 60%, rgba(0,0,0,0) 100%)',
           }}
         >
           <img
-            src={epImage}
-            alt={displayTitle}
-            onError={() => setCoverFailed(true)}
+            src={PORTRAIT_SRC}
+            alt="พระมงคลเทพมุนี"
+            onError={() => setPortraitFailed(true)}
             className="h-full w-full object-cover object-top opacity-65 mix-blend-luminosity contrast-110"
           />
         </div>
@@ -820,7 +815,7 @@ export default function DhammaPlayerPage() {
         onEnded={() => setIsPlaying(false)}
       />
 
-      {/* แถบปุ่มมุมบนซ้ายแบบโปร่งแสงเบาๆ */}
+      {/* แถบปุ่มมุมบนซ้าย */}
       <div className="fixed left-5 top-4 z-30 flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-2.5 py-1.5 backdrop-blur-md">
         <button
           type="button"
@@ -838,7 +833,7 @@ export default function DhammaPlayerPage() {
         <button
           type="button"
           onClick={cycleColorTheme}
-          title="เปลี่ยนโทนสี (สีตามรูปตอนอัตโนมัติ / 4 ธีม)"
+          title="เปลี่ยนโทนสีพื้นหลัง"
           className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
         >
           {activeTheme.label}
@@ -847,7 +842,7 @@ export default function DhammaPlayerPage() {
         <button
           type="button"
           onClick={cyclePortraitMode}
-          title="สลับการแสดงผลรูป (กลืนฉากหลัง / กล่องสี่เหลี่ยม / ปิด)"
+          title="สลับการแสดงผลรูป"
           className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
         >
           {PORTRAIT_MODES.find((m) => m.id === portraitMode)?.label}
@@ -921,23 +916,23 @@ export default function DhammaPlayerPage() {
         </div>
       ) : (
         <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-28 pt-16 md:flex-row md:items-center md:px-12 md:pb-8 md:pt-8">
-          {/* คอลัมน์ซ้าย: โหมด 2 กล่องสี่เหลี่ยมสไตล์เครื่องเล่นพอดแคสต์ หรือพื้นที่ว่างให้รูปกลืน/พื้นหลัง */}
+          {/* โหมด 2: กล่องสี่เหลี่ยมรูปภาพฝั่งซ้าย */}
           <div className="hidden md:flex md:w-[44%] md:items-center md:justify-center lg:w-[46%]">
-            {portraitMode === 'box' && hasValidImage && (
+            {portraitMode === 'box' && hasPortrait && (
               <div className="w-72 overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2.5 shadow-2xl backdrop-blur-md lg:w-80">
                 <div className="aspect-square w-full overflow-hidden rounded-xl">
                   <img
-                    src={epImage}
-                    alt={displayTitle}
-                    onError={() => setCoverFailed(true)}
-                    className="h-full w-full object-cover"
+                    src={PORTRAIT_SRC}
+                    alt="พระมงคลเทพมุนี"
+                    onError={() => setPortraitFailed(true)}
+                    className="h-full w-full object-cover object-top"
                   />
                 </div>
               </div>
             )}
           </div>
 
-          {/* คอลัมน์ขวา: ข้อความคำสอนเลื่อนตามจังหวะเสียง */}
+          {/* คอลัมน์ขวา: ข้อความคำสอน */}
           <section
             className={`relative flex h-[66vh] w-full flex-col justify-center md:h-[88vh] ${
               portraitMode === 'off' ? 'md:mx-auto md:w-[78%] lg:w-[70%]' : 'md:w-[56%] lg:w-[54%]'
@@ -1000,7 +995,7 @@ export default function DhammaPlayerPage() {
         </main>
       )}
 
-      {/* แผงควบคุมด้านล่างแบบเรียบๆ ไม่แย่งซีน */}
+      {/* แผงควบคุมด้านล่างแบบไม่เน้น */}
       <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
         <div className="max-w-md">
           <p className="truncate text-sm font-bold text-white/95 sm:text-base">{displayTitle}</p>
