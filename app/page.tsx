@@ -1353,12 +1353,12 @@ export default function DhammaPlayerPage() {
       )}
 
       <div
-        className={`pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2 transition-all duration-300 ${
-          toastMsg ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+        className={`pointer-events-none fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+          toastMsg ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
         }`}
       >
-        <div className="rounded-full border border-white/15 bg-black/75 px-4 py-1.5 text-xs font-medium text-white shadow-xl backdrop-blur-xl">
-          <span>{toastMsg || ''}</span>
+        <div className="w-full border-b border-white/15 bg-black/65 px-4 py-1.5 text-center text-xs font-medium text-white/95 backdrop-blur-xl">
+          <span className="block truncate">{toastMsg || ''}</span>
         </div>
       </div>
     </div>
