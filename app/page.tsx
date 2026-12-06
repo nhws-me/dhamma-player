@@ -136,27 +136,6 @@ function normalizeTranscript(raw: unknown, audioDur: number): TranscriptSegment[
   });
 }
 
-function parseTimestamp(ts: string): number {
-  const p = ts.trim().replace(',', '.').split(':').map(Number);
-  if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
-  if (p.length === 2) return p[0] * 60 + p[1];
-  return 0;
-}
-
-function parseSRT(content: string): TranscriptSegment[] {
-  const blocks = content.replace(/\r/g, '').trim().split(/\n\s*\n/);
-  const items: TranscriptSegment[] = [];
-  for (const block of blocks) {
-    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    const idx = lines.findIndex((l) => l.includes('-->'));
-    if (idx === -1) continue;
-    const [s, e] = lines[idx].split('-->');
-    const text = lines.slice(idx + 1).join(' ').replace(/<[^>]+>/g, '');
-    if (text) items.push({ start: parseTimestamp(s), end: parseTimestamp(e.split(' ')[0]), text });
-  }
-  return items;
-}
-
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
@@ -239,17 +218,19 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
   });
 }
 
+function pickRandomEpisode(list: Episode[]): Episode | null {
+  if (list.length === 0) return null;
+  if (list.length === 1) return list[0];
+  const randomIdx = 1 + Math.floor(Math.random() * (list.length - 1));
+  return list[randomIdx];
+}
+
 export default function DhammaPlayerPage() {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [currentEp, setCurrentEp] = useState<Episode | null>(null);
   const [transcript, setTranscript] = useState<TranscriptSegment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [portraitFailed, setPortraitFailed] = useState(false);
-
-  const [sourceMode, setSourceMode] = useState<'stream' | 'local'>('stream');
-  const [localAudioName, setLocalAudioName] = useState('ยังไม่ได้เลือกไฟล์');
-  const [localSrtName, setLocalSrtName] = useState('ใช้ซับไตเติลของตอนที่เลือก');
-  const [customTitle, setCustomTitle] = useState<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -259,16 +240,13 @@ export default function DhammaPlayerPage() {
   const [loopSegment, setLoopSegment] = useState(false);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('blend');
-  const [fontScale, setFontScale] = useState(1.22); // ค่าเริ่มต้นใหญ่ขึ้นกว่าเดิมราว 22%
+  const [fontScale, setFontScale] = useState(1.25);
   const [autoTheme, setAutoTheme] = useState<ThemePalette | null>(null);
   const [useAutoColor, setUseAutoColor] = useState(true);
   const [themeIdx, setThemeIdx] = useState(0);
   const [motionIdx, setMotionIdx] = useState(0);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [episodeSearch, setEpisodeSearch] = useState('');
   const [showResumeScroll, setShowResumeScroll] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -276,10 +254,9 @@ export default function DhammaPlayerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const localObjectUrlRef = useRef<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shouldAutoPlayRef = useRef(false);
 
   const isScrubbingRef = useRef(false);
   const userScrollingRef = useRef(false);
@@ -331,8 +308,10 @@ export default function DhammaPlayerPage() {
         const filtered = allEpisodes.filter((ep) => titleSet.has(ep.title.trim()));
 
         setEpisodes(filtered);
-        if (filtered.length > 0) {
-          setCurrentEp(filtered[0]);
+        const picked = pickRandomEpisode(filtered);
+        if (picked) {
+          shouldAutoPlayRef.current = false;
+          setCurrentEp(picked);
         }
       } catch (err) {
         console.error('Failed to load episodes:', err);
@@ -345,24 +324,31 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     if (!currentEp) return;
-    setCustomTitle(null);
     setTranscript([]);
     setCurrentTime(0);
     setDuration(0);
-    setIsPlaying(false);
     activeIdxRef.current = -1;
     userScrollingRef.current = false;
     setShowResumeScroll(false);
 
-    if (sourceMode === 'stream') {
-      fetch(`/transcripts/${encodeURIComponent(currentEp.title.trim())}.json`)
-        .then((res) => (res.ok ? res.json() : []))
-        .then((data) => {
-          setTranscript(normalizeTranscript(data, 0));
-        })
-        .catch(() => setTranscript([]));
+    fetch(`/transcripts/${encodeURIComponent(currentEp.title.trim())}.json`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        setTranscript(normalizeTranscript(data, 0));
+      })
+      .catch(() => setTranscript([]));
+
+    const audio = audioRef.current;
+    if (audio && currentEp.audioUrl) {
+      audio.src = currentEp.audioUrl;
+      audio.volume = volume / 100;
+      audio.playbackRate = SPEEDS[speedIdx];
+      audio.load();
+      if (shouldAutoPlayRef.current) {
+        audio.play().catch(() => {});
+      }
     }
-  }, [currentEp, sourceMode]);
+  }, [currentEp, speedIdx, volume]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -370,14 +356,6 @@ export default function DhammaPlayerPage() {
       audioRef.current.playbackRate = SPEEDS[speedIdx];
     }
   }, [volume, speedIdx]);
-
-  useEffect(() => {
-    return () => {
-      if (localObjectUrlRef.current) {
-        URL.revokeObjectURL(localObjectUrlRef.current);
-      }
-    };
-  }, []);
 
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
@@ -453,10 +431,8 @@ export default function DhammaPlayerPage() {
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (!audio.src) {
-      setIsSourceModalOpen(true);
-      showToast('กรุณาเลือกไฟล์เสียงจากเครื่องก่อน');
+    if (!audio || !audio.src) {
+      showToast('ยังไม่มีไฟล์เสียงสำหรับตอนนี้');
       return;
     }
     if (isPlayingRef.current) {
@@ -515,6 +491,12 @@ export default function DhammaPlayerPage() {
       showToast(`ธีม: ${THEMES[wrapped].label}`);
     }
   }, [useAutoColor, autoTheme, themeIdx, showToast]);
+
+  const handleSelectEpisode = useCallback((ep: Episode) => {
+    shouldAutoPlayRef.current = true;
+    setCurrentEp(ep);
+    setIsDrawerOpen(false);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -631,24 +613,9 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const inInput = document.activeElement === searchInputRef.current;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchQuery('');
-        setIsSearchOpen(true);
-        setTimeout(() => searchInputRef.current?.focus(), 40);
-        return;
-      }
-      if (e.key === '/' && !inInput) {
-        e.preventDefault();
-        setSearchQuery('');
-        setIsSearchOpen(true);
-        setTimeout(() => searchInputRef.current?.focus(), 40);
-        return;
-      }
+      const target = e.target as HTMLElement | null;
+      const inInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
       if (e.key === 'Escape') {
-        setIsSearchOpen(false);
-        setIsSourceModalOpen(false);
         setIsDrawerOpen(false);
         return;
       }
@@ -689,7 +656,7 @@ export default function DhammaPlayerPage() {
   };
 
   const handleCopyLine = (seg: TranscriptSegment) => {
-    const shareText = `“${seg.text}” [${formatTime(seg.start)}]\n— พระมงคลเทพมุนี (${customTitle || currentEp?.title || ''})`;
+    const shareText = `“${seg.text}” [${formatTime(seg.start)}]\n— พระมงคลเทพมุนี (${currentEp?.title || ''})`;
     try {
       const ta = document.createElement('textarea');
       ta.value = shareText;
@@ -705,73 +672,14 @@ export default function DhammaPlayerPage() {
     }
   };
 
-  const handleLocalAudioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (localObjectUrlRef.current) {
-      URL.revokeObjectURL(localObjectUrlRef.current);
-    }
-    const url = URL.createObjectURL(file);
-    localObjectUrlRef.current = url;
-    if (audioRef.current) {
-      audioRef.current.src = url;
-      audioRef.current.volume = volume / 100;
-      audioRef.current.playbackRate = SPEEDS[speedIdx];
-    }
-    setLocalAudioName(file.name);
-    setSourceMode('local');
-    setIsSourceModalOpen(false);
-    showToast(`พร้อมเล่นไฟล์ "${file.name}"`);
-    e.target.value = '';
-  };
-
-  const handleLocalSrtChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const content = typeof ev.target?.result === 'string' ? ev.target.result : '';
-      const parsed = parseSRT(content);
-      if (parsed.length > 0) {
-        setTranscript(parsed);
-        activeIdxRef.current = -1;
-        setLocalSrtName(`${file.name} (${parsed.length} ท่อน)`);
-        setCustomTitle(file.name.replace(/\.(srt|vtt)$/i, ''));
-        showToast(`โหลดซับไตเติล ${parsed.length} ท่อนแล้ว`);
-      }
-    };
-    reader.readAsText(file, 'UTF-8');
-    e.target.value = '';
-  };
-
   const activeMotion = MOTION_MODES[motionIdx] || MOTION_MODES[0];
   const activeSpeed = SPEEDS[speedIdx] ?? 1.0;
-  const displayTitle = customTitle || currentEp?.title || 'คลังคำสอนพระมงคลเทพมุนี';
+  const displayTitle = currentEp?.title || 'คลังคำสอนพระมงคลเทพมุนี';
   const hasPortrait = !portraitFailed;
 
   const filteredEpisodes = episodes.filter((ep) =>
     ep.title.toLowerCase().includes(episodeSearch.toLowerCase())
   );
-
-  const searchMatches = transcript.filter(
-    (seg) => !searchQuery.trim() || seg.text.toLowerCase().includes(searchQuery.trim().toLowerCase())
-  );
-
-  const renderHighlightedText = (text: string, q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) return text;
-    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
-    return parts.map((part, i) =>
-      part.toLowerCase() === trimmed.toLowerCase() ? (
-        <mark key={i} className="rounded bg-amber-300/35 px-0.5 text-white">
-          {part}
-        </mark>
-      ) : (
-        <React.Fragment key={i}>{part}</React.Fragment>
-      )
-    );
-  };
 
   const effectiveScale =
     layoutMode === 'compact' ? fontScale * 1.06 : layoutMode === 'off' ? fontScale * 1.12 : fontScale;
@@ -780,7 +688,6 @@ export default function DhammaPlayerPage() {
     <div className="relative min-h-screen w-full overflow-hidden text-white antialiased selection:bg-white/25 selection:text-white">
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-screen w-screen" />
 
-      {/* รูปหลวงปู่แบบเต็มสัดส่วนสี่เหลี่ยมผืนผ้า ไม่โดนตัดขอบ */}
       {hasPortrait && (
         <div
           className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -825,7 +732,6 @@ export default function DhammaPlayerPage() {
 
       <audio
         ref={audioRef}
-        src={sourceMode === 'stream' ? currentEp?.audioUrl : undefined}
         onLoadedMetadata={(e) => {
           const dur = e.currentTarget.duration || 0;
           setDuration(dur);
@@ -843,30 +749,8 @@ export default function DhammaPlayerPage() {
         onEnded={() => setIsPlaying(false)}
       />
 
-      {/* แถบปุ่มมุมบนซ้าย: เลือกรูปแบบ + ขยาย/ย่อฟอนต์ + ธีม + ตอน */}
+      {/* แถบปุ่มมุมบนซ้าย: เลือกรูปแบบ + แสงเงา + เปิดเพลย์ลิสต์ */}
       <div className="fixed left-5 top-4 z-30 flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-2.5 py-1.5 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => setIsSourceModalOpen(true)}
-          title="เลือกแหล่งเสียงหรือไฟล์จากเครื่อง"
-          className="rounded-full p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-        >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onClick={cycleColorTheme}
-          title="เปลี่ยนโทนสีพื้นหลัง"
-          className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
-        >
-          {activeTheme.label}
-        </button>
-
         <div className="flex items-center gap-0.5 rounded-full bg-white/5 p-0.5">
           {LAYOUT_MODES.map((m) => (
             <button
@@ -885,26 +769,6 @@ export default function DhammaPlayerPage() {
               {m.label}
             </button>
           ))}
-        </div>
-
-        {/* ปุ่มย่อ-ขยายฟอนต์ */}
-        <div className="flex items-center gap-0.5 rounded-full bg-white/5 px-1 py-0.5 text-[11px] text-white/80">
-          <button
-            type="button"
-            onClick={() => setFontScale((s) => Math.max(0.9, Number((s - 0.1).toFixed(2))))}
-            title="ลดขนาดฟอนต์"
-            className="rounded-full px-1.5 py-0.5 transition hover:bg-white/15 hover:text-white"
-          >
-            A-
-          </button>
-          <button
-            type="button"
-            onClick={() => setFontScale((s) => Math.min(1.8, Number((s + 0.1).toFixed(2))))}
-            title="เพิ่มขนาดฟอนต์"
-            className="rounded-full px-1.5 py-0.5 transition hover:bg-white/15 hover:text-white"
-          >
-            A+
-          </button>
         </div>
 
         <button
@@ -927,55 +791,26 @@ export default function DhammaPlayerPage() {
 
         <button
           type="button"
-          onClick={() => {
-            setSearchQuery('');
-            setIsSearchOpen(true);
-            setTimeout(() => searchInputRef.current?.focus(), 40);
-          }}
-          title="ค้นหาคำสอน (Ctrl+K)"
-          className="rounded-full p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-        >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            const next = (speedIdx + 1) % SPEEDS.length;
-            setSpeedIdx(next);
-            showToast(`ความเร็ว ${SPEEDS[next]}x`);
-          }}
-          title="ความเร็วเสียง"
-          className="rounded-full px-2 py-0.5 text-[11px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
-        >
-          {activeSpeed}x
-        </button>
-
-        <button
-          type="button"
           onClick={() => setIsDrawerOpen(true)}
-          title="เลือกตอนที่มีคำบรรยาย"
+          title="เลือกตอนจากเพลย์ลิสต์"
           className="rounded-full px-2.5 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
         >
-          ตอน ({episodes.length})
+          เพลย์ลิสต์ ({episodes.length})
         </button>
       </div>
 
       {isLoading ? (
         <div className="relative z-10 flex min-h-screen items-center justify-center text-white/70">
-          กำลังโหลดคลังคำสอน...
+          กำลังสุ่มเลือกคำสอน...
         </div>
-      ) : !currentEp && sourceMode === 'stream' ? (
+      ) : !currentEp ? (
         <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-2 px-6 text-center text-white/75">
           <p className="text-lg font-medium">ยังไม่พบตอนที่มีไฟล์ซับไตเติล</p>
           <p className="text-sm text-white/55">ตรวจสอบไฟล์ใน public/transcripts/ และ index.json</p>
         </div>
       ) : (
         <main
-          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-28 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-32 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
             layoutMode === 'compact'
               ? 'pt-36 md:pt-40'
               : layoutMode === 'floating'
@@ -983,7 +818,6 @@ export default function DhammaPlayerPage() {
               : 'pt-16 md:flex-row md:items-center md:pt-8'
           }`}
         >
-          {/* คอลัมน์ซ้ายสำหรับโหมดกลืนฉากหลังหรือปิดรูป */}
           {layoutMode === 'blend' || layoutMode === 'off' ? (
             <div
               className={`hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block ${
@@ -992,7 +826,6 @@ export default function DhammaPlayerPage() {
             />
           ) : null}
 
-          {/* คอลัมน์ข้อความคำสอน (ย้ายตำแหน่งและขยายขนาดตามโหมดด้วย transition) */}
           <section
             className={`relative flex flex-col justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               layoutMode === 'compact'
@@ -1064,9 +897,9 @@ export default function DhammaPlayerPage() {
         </main>
       )}
 
-      {/* แผงควบคุมด้านล่างแบบเรียบๆ ไม่แย่งซีน */}
+      {/* แผงควบคุมด้านล่าง: รวมปุ่มเล่น/ย้อน/ข้าม/วนซ้ำ + ระดับเสียง + ย่อขยายฟอนต์ + จานสี + ความเร็ว */}
       <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
-        <div className="max-w-md">
+        <div className="max-w-xl">
           <p className="truncate text-sm font-bold text-white/95 sm:text-base">{displayTitle}</p>
           <p className="text-xs text-white/65">พระมงคลเทพมุนี</p>
 
@@ -1096,7 +929,7 @@ export default function DhammaPlayerPage() {
             <span className="text-[10px] tabular-nums text-white/65">{formatTime(duration)}</span>
           </div>
 
-          <div className="mt-2 flex items-center gap-3 text-white/80">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-white/80">
             <button
               type="button"
               onClick={() => jumpSegment(-1)}
@@ -1151,7 +984,7 @@ export default function DhammaPlayerPage() {
               </svg>
             </button>
 
-            <div className="ml-1 flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5">
               <svg className="h-3.5 w-3.5 text-white/60" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M11 5L6 9H2v6h4l5 4V5zm4.5 7c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
               </svg>
@@ -1161,145 +994,66 @@ export default function DhammaPlayerPage() {
                 max={100}
                 value={volume}
                 onChange={(e) => setVolume(Number(e.target.value))}
-                className="spicy-progress h-1 w-16"
+                className="spicy-progress h-1 w-14"
                 aria-label="ระดับเสียง"
               />
             </div>
+
+            {/* ปุ่มย่อ-ขยายตัวอักษร */}
+            <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80">
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.max(0.9, Number((s - 0.1).toFixed(2))))}
+                title="ลดขนาดฟอนต์"
+                className="rounded-full px-1 py-0.5 transition hover:bg-white/15 hover:text-white"
+              >
+                A-
+              </button>
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.min(1.8, Number((s + 0.1).toFixed(2))))}
+                title="เพิ่มขนาดฟอนต์"
+                className="rounded-full px-1 py-0.5 transition hover:bg-white/15 hover:text-white"
+              >
+                A+
+              </button>
+            </div>
+
+            {/* ปุ่มไอคอนจานสี กดวนเปลี่ยนโทนสีไปเรื่อยๆ */}
+            <button
+              type="button"
+              onClick={cycleColorTheme}
+              title={`เปลี่ยนสี (${activeTheme.label})`}
+              aria-label="เปลี่ยนสีพื้นหลัง"
+              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+              </svg>
+            </button>
+
+            {/* ปุ่มเร่งความเร็วเสียง */}
+            <button
+              type="button"
+              onClick={() => {
+                const next = (speedIdx + 1) % SPEEDS.length;
+                setSpeedIdx(next);
+                showToast(`ความเร็ว ${SPEEDS[next]}x`);
+              }}
+              title="ความเร็วเสียง"
+              className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/20 hover:text-white"
+            >
+              {activeSpeed}x
+            </button>
           </div>
         </div>
       </footer>
 
-      {isSourceModalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsSourceModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md"
-        >
-          <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#18100c]/90 p-6 shadow-2xl backdrop-blur-2xl">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">แหล่งเสียงและไฟล์ซับไตเติล</h2>
-              <button
-                type="button"
-                onClick={() => setIsSourceModalOpen(false)}
-                className="rounded-full bg-white/10 p-1.5 text-white/75 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mb-5 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode('stream');
-                  setIsSourceModalOpen(false);
-                  showToast('โหมดสตรีมคำสอน');
-                }}
-                className={`rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
-                  sourceMode === 'stream'
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/15 bg-white/5 text-white hover:bg-white/10'
-                }`}
-              >
-                สตรีมคำสอน
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode('local');
-                  showToast('โหมดไฟล์จากเครื่อง');
-                }}
-                className={`rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
-                  sourceMode === 'local'
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/15 bg-white/5 text-white hover:bg-white/10'
-                }`}
-              >
-                ไฟล์จากเครื่อง
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 transition hover:bg-white/10">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white">เลือกไฟล์เสียง (.m4a, .mp3, .wav)</p>
-                  <p className="mt-0.5 truncate text-xs text-white/55">{localAudioName}</p>
-                </div>
-                <span className="shrink-0 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-medium">เลือกไฟล์</span>
-                <input type="file" accept="audio/*,video/mp4,.m4a" onChange={handleLocalAudioChange} className="hidden" />
-              </label>
-
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 transition hover:bg-white/10">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-white">เลือกไฟล์ซับไตเติล (.srt / .vtt)</p>
-                  <p className="mt-0.5 truncate text-xs text-white/55">{localSrtName}</p>
-                </div>
-                <span className="shrink-0 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-medium">เลือกซับ</span>
-                <input type="file" accept=".srt,.vtt" onChange={handleLocalSrtChange} className="hidden" />
-              </label>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isSearchOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsSearchOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-16 backdrop-blur-md sm:pt-24"
-        >
-          <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/15 bg-[#18100c]/90 shadow-2xl backdrop-blur-2xl">
-            <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหาคำสอนในตอนนี้..."
-                className="w-full bg-transparent text-base text-white placeholder-white/45 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setIsSearchOpen(false)}
-                className="rounded-lg bg-white/10 px-2 py-1 text-xs text-white/75 hover:text-white"
-              >
-                ESC
-              </button>
-            </div>
-            <div className="max-h-[55vh] space-y-1.5 overflow-y-auto p-3">
-              {searchMatches.length === 0 ? (
-                <div className="py-8 text-center text-sm text-white/50">
-                  ไม่พบคำสอนที่ตรงกับ &ldquo;{searchQuery}&rdquo;
-                </div>
-              ) : (
-                searchMatches.map((seg, idx) => (
-                  <button
-                    key={`${seg.start}-${idx}`}
-                    type="button"
-                    onClick={() => {
-                      userScrollingRef.current = false;
-                      setShowResumeScroll(false);
-                      seekTo(seg.start, true);
-                      setIsSearchOpen(false);
-                    }}
-                    className="flex w-full items-start gap-3 rounded-2xl px-4 py-3 text-left transition hover:bg-white/10"
-                  >
-                    <span className="mt-0.5 shrink-0 rounded-md bg-white/10 px-2 py-0.5 font-mono text-xs text-amber-200">
-                      {formatTime(seg.start)}
-                    </span>
-                    <span className="text-sm leading-relaxed text-white/90">
-                      {renderHighlightedText(seg.text, searchQuery)}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Drawer เพลย์ลิสต์: กดเลือกแล้วเล่นทันที */}
       {isDrawerOpen && (
         <div
           onClick={(e) => {
@@ -1309,7 +1063,7 @@ export default function DhammaPlayerPage() {
         >
           <div className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-zinc-900/95 p-6 shadow-2xl backdrop-blur-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">ตอนที่มีซับไตเติล</h2>
+              <h2 className="text-lg font-bold">เพลย์ลิสต์คำสอน</h2>
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
@@ -1323,7 +1077,7 @@ export default function DhammaPlayerPage() {
               type="text"
               value={episodeSearch}
               onChange={(e) => setEpisodeSearch(e.target.value)}
-              placeholder="ค้นหาชื่อตอน..."
+              placeholder="กรองชื่อตอน..."
               className="mb-4 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/40 outline-none focus:border-amber-400/60"
             />
 
@@ -1334,11 +1088,7 @@ export default function DhammaPlayerPage() {
                   <button
                     key={ep.title}
                     type="button"
-                    onClick={() => {
-                      setSourceMode('stream');
-                      setCurrentEp(ep);
-                      setIsDrawerOpen(false);
-                    }}
+                    onClick={() => handleSelectEpisode(ep)}
                     className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition ${
                       isSelected
                         ? 'border border-amber-400/40 bg-amber-400/15 text-white'
@@ -1347,7 +1097,7 @@ export default function DhammaPlayerPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{ep.title}</p>
-                      <p className="mt-0.5 text-xs text-amber-300/80">✨ พร้อมคำบรรยาย</p>
+                      <p className="mt-0.5 text-xs text-amber-300/80">กดเพื่อเล่นทันที</p>
                     </div>
                   </button>
                 );
