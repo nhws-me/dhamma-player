@@ -342,11 +342,32 @@ function extractPaletteFromImage(imgUrl: string): Promise<ThemePalette | null> {
   });
 }
 
-function pickRandomEpisode(list: Episode[]): Episode | null {
+function pickInitialEpisode(list: Episode[]): Episode | null {
   if (list.length === 0) return null;
   if (list.length === 1) return list[0];
   const randomIdx = 1 + Math.floor(Math.random() * (list.length - 1));
   return list[randomIdx];
+}
+
+function pickRandomEpisodeExcluding(list: Episode[], currentTitle?: string): Episode | null {
+  if (list.length === 0) return null;
+  if (list.length === 1) return list[0];
+  const candidates = list.filter((ep) => ep.title.trim() !== (currentTitle || '').trim());
+  const pool = candidates.length > 0 ? candidates : list;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function pickRandomSegmentStart(segs: TranscriptSegment[], audioDur: number): number {
+  if (segs.length > 0) {
+    const safePool = segs.filter((s) => s.start < Math.max(0, audioDur - 15) || audioDur <= 0);
+    const chosenPool = safePool.length > 0 ? safePool : segs;
+    const pick = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+    return Math.max(0, pick.start);
+  }
+  if (audioDur > 20) {
+    return Math.floor(Math.random() * (audioDur - 15));
+  }
+  return 0;
 }
 
 function LayoutModeIcon({ mode }: { mode: LayoutMode }) {
@@ -411,7 +432,11 @@ export default function DhammaPlayerPage() {
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shouldAutoPlayRef = useRef(false);
+
+  const pendingRandomStartRef = useRef<{ active: boolean; autoPlay: boolean }>({
+    active: true,
+    autoPlay: false,
+  });
 
   const isScrubbingRef = useRef(false);
   const userScrollingRef = useRef(false);
@@ -445,70 +470,6 @@ export default function DhammaPlayerPage() {
       if (pal) setAutoTheme(pal);
     });
   }, []);
-
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [rssRes, indexRes] = await Promise.all([
-          fetch('/api/rss'),
-          fetch('/transcripts/index.json'),
-        ]);
-        const rssData = await rssRes.json();
-        const availableTitles: string[] = indexRes.ok ? await indexRes.json() : [];
-        const allEpisodes: Episode[] = Array.isArray(rssData) ? rssData : rssData.episodes || [];
-
-        const titleSet = new Set(availableTitles.map((t) => t.trim()));
-        const filtered = allEpisodes.filter((ep) => titleSet.has(ep.title.trim()));
-
-        setEpisodes(filtered);
-        const picked = pickRandomEpisode(filtered);
-        if (picked) {
-          shouldAutoPlayRef.current = false;
-          setCurrentEp(picked);
-        }
-      } catch (err) {
-        console.error('Failed to load episodes:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    if (!currentEp) return;
-    setTranscript([]);
-    setCurrentTime(0);
-    setDuration(0);
-    activeIdxRef.current = -1;
-    userScrollingRef.current = false;
-    setShowResumeScroll(false);
-
-    fetch(`/transcripts/${encodeURIComponent(currentEp.title.trim())}.json`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        setTranscript(normalizeTranscript(data, 0));
-      })
-      .catch(() => setTranscript([]));
-
-    const audio = audioRef.current;
-    if (audio && currentEp.audioUrl) {
-      audio.src = currentEp.audioUrl;
-      audio.volume = volume / 100;
-      audio.playbackRate = SPEEDS[speedIdx];
-      audio.load();
-      if (shouldAutoPlayRef.current) {
-        audio.play().catch(() => {});
-      }
-    }
-  }, [currentEp]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100;
-      audioRef.current.playbackRate = SPEEDS[speedIdx];
-    }
-  }, [volume, speedIdx]);
 
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
@@ -581,6 +542,87 @@ export default function DhammaPlayerPage() {
     },
     [applyDepthStyles, scrollToActiveLine]
   );
+
+  const applyPendingRandomSegmentIfReady = useCallback(
+    (segs: TranscriptSegment[], audioDur: number) => {
+      if (!pendingRandomStartRef.current.active) return;
+      const shouldPlay = pendingRandomStartRef.current.autoPlay;
+      const targetSec = pickRandomSegmentStart(segs, audioDur);
+      pendingRandomStartRef.current = { active: false, autoPlay: false };
+      userScrollingRef.current = false;
+      setShowResumeScroll(false);
+      seekTo(targetSec, shouldPlay);
+    },
+    [seekTo]
+  );
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [rssRes, indexRes] = await Promise.all([
+          fetch('/api/rss'),
+          fetch('/transcripts/index.json'),
+        ]);
+        const rssData = await rssRes.json();
+        const availableTitles: string[] = indexRes.ok ? await indexRes.json() : [];
+        const allEpisodes: Episode[] = Array.isArray(rssData) ? rssData : rssData.episodes || [];
+
+        const titleSet = new Set(availableTitles.map((t) => t.trim()));
+        const filtered = allEpisodes.filter((ep) => titleSet.has(ep.title.trim()));
+
+        setEpisodes(filtered);
+        const picked = pickInitialEpisode(filtered);
+        if (picked) {
+          pendingRandomStartRef.current = { active: true, autoPlay: false };
+          setCurrentEp(picked);
+        }
+      } catch (err) {
+        console.error('Failed to load episodes:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (!currentEp) return;
+    setTranscript([]);
+    setCurrentTime(0);
+    setDuration(0);
+    activeIdxRef.current = -1;
+    userScrollingRef.current = false;
+    setShowResumeScroll(false);
+
+    fetch(`/transcripts/${encodeURIComponent(currentEp.title.trim())}.json`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        const normalized = normalizeTranscript(data, durationRef.current);
+        setTranscript(normalized);
+        if (normalized.length > 0 && pendingRandomStartRef.current.active) {
+          applyPendingRandomSegmentIfReady(normalized, durationRef.current);
+        }
+      })
+      .catch(() => setTranscript([]));
+
+    const audio = audioRef.current;
+    if (audio && currentEp.audioUrl) {
+      audio.src = currentEp.audioUrl;
+      audio.volume = volume / 100;
+      audio.playbackRate = SPEEDS[speedIdx];
+      audio.load();
+      if (!pendingRandomStartRef.current.active && pendingRandomStartRef.current.autoPlay) {
+        audio.play().catch(() => {});
+      }
+    }
+  }, [currentEp, applyPendingRandomSegmentIfReady]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume / 100;
+      audioRef.current.playbackRate = SPEEDS[speedIdx];
+    }
+  }, [volume, speedIdx]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -657,13 +699,37 @@ export default function DhammaPlayerPage() {
 
   const handleSelectEpisode = useCallback(
     (ep: Episode) => {
-      shouldAutoPlayRef.current = true;
+      pendingRandomStartRef.current = { active: false, autoPlay: true };
       setCurrentEp(ep);
       switchRandomColorTheme();
       setIsDrawerOpen(false);
     },
     [switchRandomColorTheme]
   );
+
+  const handleRandomDhamma = useCallback(() => {
+    if (episodes.length === 0) {
+      showToast('ยังไม่มีรายการคำสอน');
+      return;
+    }
+    const nextEp = pickRandomEpisodeExcluding(episodes, currentEp?.title);
+    if (!nextEp) return;
+
+    switchRandomColorTheme();
+    const isSameEpisode = nextEp.title.trim() === (currentEp?.title || '').trim();
+
+    if (!isSameEpisode) {
+      pendingRandomStartRef.current = { active: true, autoPlay: true };
+      setCurrentEp(nextEp);
+      showToast(`สุ่มโอวาท: ${nextEp.title}`);
+    } else {
+      const targetSec = pickRandomSegmentStart(transcriptRef.current, durationRef.current);
+      userScrollingRef.current = false;
+      setShowResumeScroll(false);
+      seekTo(targetSec, true);
+      showToast(`สุ่มช่วงใหม่ใน: ${nextEp.title}`);
+    }
+  }, [episodes, currentEp, switchRandomColorTheme, seekTo, showToast]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -901,8 +967,15 @@ export default function DhammaPlayerPage() {
         onLoadedMetadata={(e) => {
           const dur = e.currentTarget.duration || 0;
           setDuration(dur);
-          if (transcriptRef.current.length > 0) {
-            setTranscript((prev) => normalizeTranscript(prev, dur));
+          const normalized =
+            transcriptRef.current.length > 0
+              ? normalizeTranscript(transcriptRef.current, dur)
+              : [];
+          if (normalized.length > 0) {
+            setTranscript(normalized);
+          }
+          if (pendingRandomStartRef.current.active) {
+            applyPendingRandomSegmentIfReady(normalized, dur);
           }
         }}
         onTimeUpdate={(e) => {
@@ -926,7 +999,7 @@ export default function DhammaPlayerPage() {
         </div>
       ) : (
         <main
-          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-32 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-between px-6 pb-36 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:px-12 md:pb-8 ${
             layoutMode === 'compact'
               ? 'pt-32 md:pt-36'
               : layoutMode === 'floating'
@@ -1012,6 +1085,24 @@ export default function DhammaPlayerPage() {
           </section>
         </main>
       )}
+
+      {/* ปุ่มวงกลมเด่นแยกทางขวา: สุ่มขอโอวาทโดนๆ */}
+      <button
+        type="button"
+        onClick={handleRandomDhamma}
+        title="สุ่มตอนและสุ่มเริ่มท่อนคำสอนทันที"
+        aria-label="สุ่มขอโอวาทโดนๆ"
+        className="fixed bottom-28 right-6 z-30 flex h-28 w-28 flex-col items-center justify-center gap-1.5 rounded-full border-2 border-amber-200/70 bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 p-3 text-center text-zinc-950 shadow-[0_12px_36px_rgba(245,158,11,0.45)] transition-all duration-300 hover:scale-105 hover:border-white hover:shadow-[0_16px_44px_rgba(251,191,36,0.65)] active:scale-95 md:bottom-10 md:right-10 md:h-32 md:w-32"
+      >
+        <svg className="h-6 w-6 md:h-7 md:w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+          <polyline points="16 3 21 3 21 8" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="4" y1="20" x2="21" y2="3" strokeLinecap="round" />
+          <polyline points="21 16 21 21 16 21" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="15" y1="15" x2="21" y2="21" strokeLinecap="round" />
+          <line x1="4" y1="4" x2="9" y2="9" strokeLinecap="round" />
+        </svg>
+        <span className="text-xs font-extrabold leading-tight md:text-sm">สุ่มขอโอวาทโดนๆ</span>
+      </button>
 
       {/* แผงควบคุมด้านล่าง: รวมปุ่มทั้งหมดไว้ที่เดียว */}
       <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
@@ -1166,7 +1257,7 @@ export default function DhammaPlayerPage() {
               {activeSpeed}x
             </button>
 
-            {/* ปุ่มไอคอนเลเอาต์ 4 แบบ (แนวทางที่ 1: ไอคอนย่อสัดส่วนหน้าจอตามโหมดจริง) */}
+            {/* ปุ่มไอคอนเลเอาต์ 4 แบบ */}
             <button
               type="button"
               onClick={cycleLayoutMode}
@@ -1196,7 +1287,7 @@ export default function DhammaPlayerPage() {
         </div>
       </footer>
 
-      {/* Drawer เพลย์ลิสต์: กดเลือกแล้วเล่นทันที + เปลี่ยนสีพื้นหลังอัตโนมัติ */}
+      {/* Drawer เพลย์ลิสต์ */}
       {isDrawerOpen && (
         <div
           onClick={(e) => {
