@@ -33,6 +33,7 @@ interface ThemePalette {
 type LayoutMode = 'blend' | 'compact' | 'floating' | 'off';
 
 const PORTRAIT_SRC = '/luangpu.jpg';
+const FAVICON_SRC = '/100.png';
 
 const LAYOUT_MODES: { id: LayoutMode; label: string }[] = [
   { id: 'blend', label: 'กลืนฉากหลัง' },
@@ -455,6 +456,18 @@ export default function DhammaPlayerPage() {
   loopSegmentRef.current = loopSegment;
   transcriptRef.current = transcript;
   durationRef.current = duration;
+
+  useEffect(() => {
+    document.title = 'คำสอนพระมงคลเทพมุนี';
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = 'image/png';
+    link.href = FAVICON_SRC;
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -926,7 +939,7 @@ export default function DhammaPlayerPage() {
 
   const activeLayoutLabel = LAYOUT_MODES.find((m) => m.id === layoutMode)?.label || 'กลืนฉากหลัง';
   const activeSpeed = SPEEDS[speedIdx] ?? 1.0;
-  const displayTitle = currentEp?.title || 'คลังคำสอนพระมงคลเทพมุนี';
+  const displayTitle = currentEp?.title || 'คำสอนพระมงคลเทพมุนี';
   const hasPortrait = !portraitFailed;
 
   const filteredEpisodes = episodes.filter((ep) =>
