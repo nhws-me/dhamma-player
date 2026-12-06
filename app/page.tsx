@@ -480,15 +480,15 @@ export default function DhammaPlayerPage() {
     const [or0, og0, ob0] = theme.orbs[0] || [235, 90, 14];
     const [or1, og1, ob1] = theme.orbs[1] || [190, 48, 6];
 
-    const activeR = Math.round(lerp(245, or0, 0.32));
-    const activeG = Math.round(lerp(245, og0, 0.32));
-    const activeB = Math.round(lerp(248, ob0, 0.32));
-    const activeColor = `rgba(${activeR}, ${activeG}, ${activeB}, 0.78)`;
+    const activeR = Math.round(lerp(248, or0, 0.24));
+    const activeG = Math.round(lerp(248, og0, 0.24));
+    const activeB = Math.round(lerp(250, ob0, 0.24));
+    const activeColor = `rgba(${activeR}, ${activeG}, ${activeB}, 0.90)`;
 
-    const dimR = Math.round(lerp(220, or1, 0.38));
-    const dimG = Math.round(lerp(220, og1, 0.38));
-    const dimB = Math.round(lerp(228, ob1, 0.38));
-    const dimColor = `rgba(${dimR}, ${dimG}, ${dimB}, 0.6)`;
+    const dimR = Math.round(lerp(225, or1, 0.32));
+    const dimG = Math.round(lerp(225, og1, 0.32));
+    const dimB = Math.round(lerp(232, ob1, 0.32));
+    const dimColor = `rgba(${dimR}, ${dimG}, ${dimB}, 0.68)`;
 
     rows.forEach((row, idx) => {
       const textSpan = row.querySelector<HTMLElement>('.lyric-text');
@@ -498,10 +498,10 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '0.74';
-        row.style.filter = 'blur(0.4px)';
+        row.style.opacity = '0.88';
+        row.style.filter = 'blur(0.25px)';
         row.style.color = activeColor;
-        row.style.textShadow = `0 1px 8px rgba(${or0}, ${og0}, ${ob0}, 0.22)`;
+        row.style.textShadow = `0 1px 10px rgba(${or0}, ${og0}, ${ob0}, 0.28)`;
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
@@ -510,8 +510,8 @@ export default function DhammaPlayerPage() {
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const visibleOpacity = Math.max(0.16, 0.32 - dist * 0.05);
-        const blurPx = Math.min(3.0, 0.9 + dist * 0.55);
+        const visibleOpacity = Math.max(0.2, 0.38 - dist * 0.055);
+        const blurPx = Math.min(2.8, 0.8 + dist * 0.5);
         row.style.opacity = visibleOpacity.toFixed(2);
         row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
         row.style.color = dimColor;
