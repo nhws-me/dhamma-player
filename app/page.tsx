@@ -1118,8 +1118,8 @@ export default function DhammaPlayerPage() {
             <span className="text-[10px] tabular-nums text-white/65">{formatTime(duration)}</span>
           </div>
 
-          {/* แถวบน: ย้อนท่อน | เล่น/หยุด | ข้ามท่อน | วนซ้ำท่อน */}
-          <div className="mt-2.5 flex items-center gap-3 text-white/85">
+          {/* แถวบน: ย้อนท่อน | เล่น/หยุด | ข้ามท่อน | วนซ้ำท่อน | สุ่มรับฟังโอวาท ♥ */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-white/85">
             <button
               type="button"
               onClick={() => jumpSegment(-1)}
@@ -1173,9 +1173,23 @@ export default function DhammaPlayerPage() {
                 <path d="M21 13v1a4 4 0 0 1-4 4H3" />
               </svg>
             </button>
+
+            {/* ปุ่มใสโปร่งแสงมุมมนทุกด้าน: สุ่มรับฟังโอวาท ♥ (วางต่อจากปุ่มฟังวนซ้ำ) */}
+            <button
+              type="button"
+              onClick={handleRandomDhamma}
+              title="สุ่มรับฟังโอวาท"
+              aria-label="สุ่มรับฟังโอวาท"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/95 shadow-[0_6px_24px_rgba(0,0,0,0.2)] backdrop-blur-md transition-all duration-300 hover:border-white/45 hover:bg-white/20 hover:text-white active:scale-95"
+            >
+              <span>สุ่มรับฟังโอวาท</span>
+              <svg className="h-3.5 w-3.5 text-rose-200/90" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+            </button>
           </div>
 
-          {/* แถวล่าง: A-/A+ -> ความเร็ว 1x -> ไอคอนเพลย์ลิสต์ -> ไอคอนเลเอาต์ -> ไอคอนจานสี -> ปุ่มใสโปร่งแสงมุมมน สุ่มรับฟังโอวาท ♥ */}
+          {/* แถวล่าง: A-/A+ -> ความเร็ว 1x -> ไอคอนเพลย์ลิสต์ -> ไอคอนเลเอาต์ -> ไอคอนจานสี */}
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-white/85">
             {/* 1. A- / A+ */}
             <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-2 py-1 text-[11px] text-white/85 backdrop-blur-md">
@@ -1252,20 +1266,6 @@ export default function DhammaPlayerPage() {
                 <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
                 <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-              </svg>
-            </button>
-
-            {/* 6. ปุ่มสี่เหลี่ยมมุมมนทุกด้าน ใสโปร่งแสง นวลๆ: สุ่มรับฟังโอวาท ♥ */}
-            <button
-              type="button"
-              onClick={handleRandomDhamma}
-              title="สุ่มรับฟังโอวาท"
-              aria-label="สุ่มรับฟังโอวาท"
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-1.5 text-xs font-semibold text-white/95 shadow-[0_6px_24px_rgba(0,0,0,0.2)] backdrop-blur-md transition-all duration-300 hover:border-white/45 hover:bg-white/22 hover:text-white active:scale-95"
-            >
-              <span>สุ่มรับฟังโอวาท</span>
-              <svg className="h-3.5 w-3.5 text-rose-200/90" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
             </button>
           </div>
