@@ -412,7 +412,6 @@ export default function DhammaPlayerPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(85);
   const [speedIdx, setSpeedIdx] = useState(1);
   const [loopSegment, setLoopSegment] = useState(false);
 
@@ -608,21 +607,21 @@ export default function DhammaPlayerPage() {
     const audio = audioRef.current;
     if (audio && currentEp.audioUrl) {
       audio.src = currentEp.audioUrl;
-      audio.volume = volume / 100;
+      audio.volume = 1;
       audio.playbackRate = SPEEDS[speedIdx];
       audio.load();
       if (!pendingRandomStartRef.current.active && pendingRandomStartRef.current.autoPlay) {
         audio.play().catch(() => {});
       }
     }
-  }, [currentEp, applyPendingRandomSegmentIfReady]);
+  }, [currentEp, speedIdx, applyPendingRandomSegmentIfReady]);
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = volume / 100;
+      audioRef.current.volume = 1;
       audioRef.current.playbackRate = SPEEDS[speedIdx];
     }
-  }, [volume, speedIdx]);
+  }, [speedIdx]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -630,6 +629,7 @@ export default function DhammaPlayerPage() {
       showToast('ยังไม่มีไฟล์เสียงสำหรับตอนนี้');
       return;
     }
+    audio.volume = 1;
     if (isPlayingRef.current) {
       audio.pause();
     } else {
@@ -721,7 +721,7 @@ export default function DhammaPlayerPage() {
     if (!isSameEpisode) {
       pendingRandomStartRef.current = { active: true, autoPlay: true };
       setCurrentEp(nextEp);
-      showToast(`สุ่มโอวาท: ${nextEp.title}`);
+      showToast(`สุ่มรับฟังโอวาท: ${nextEp.title}`);
     } else {
       const targetSec = pickRandomSegmentStart(transcriptRef.current, durationRef.current);
       userScrollingRef.current = false;
@@ -1086,27 +1086,9 @@ export default function DhammaPlayerPage() {
         </main>
       )}
 
-      {/* ปุ่มวงกลมเด่นแยกทางขวา: สุ่มขอโอวาทโดนๆ */}
-      <button
-        type="button"
-        onClick={handleRandomDhamma}
-        title="สุ่มตอนและสุ่มเริ่มท่อนคำสอนทันที"
-        aria-label="สุ่มขอโอวาทโดนๆ"
-        className="fixed bottom-28 right-6 z-30 flex h-28 w-28 flex-col items-center justify-center gap-1.5 rounded-full border-2 border-amber-200/70 bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 p-3 text-center text-zinc-950 shadow-[0_12px_36px_rgba(245,158,11,0.45)] transition-all duration-300 hover:scale-105 hover:border-white hover:shadow-[0_16px_44px_rgba(251,191,36,0.65)] active:scale-95 md:bottom-10 md:right-10 md:h-32 md:w-32"
-      >
-        <svg className="h-6 w-6 md:h-7 md:w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <polyline points="16 3 21 3 21 8" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="4" y1="20" x2="21" y2="3" strokeLinecap="round" />
-          <polyline points="21 16 21 21 16 21" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="15" y1="15" x2="21" y2="21" strokeLinecap="round" />
-          <line x1="4" y1="4" x2="9" y2="9" strokeLinecap="round" />
-        </svg>
-        <span className="text-xs font-extrabold leading-tight md:text-sm">สุ่มขอโอวาทโดนๆ</span>
-      </button>
-
-      {/* แผงควบคุมด้านล่าง: รวมปุ่มทั้งหมดไว้ที่เดียว */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 px-6 pb-4 pt-6 md:px-10 md:pb-5">
-        <div className="max-w-xl">
+      {/* แผงควบคุมด้านล่าง */}
+      <footer className="fixed inset-x-0 bottom-0 z-20 px-5 pb-4 pt-6 md:px-10 md:pb-5">
+        <div className="max-w-2xl">
           <p className="truncate text-sm font-bold text-white/95 sm:text-base">{displayTitle}</p>
           <p className="text-xs text-white/65">พระมงคลเทพมุนี</p>
 
@@ -1136,12 +1118,13 @@ export default function DhammaPlayerPage() {
             <span className="text-[10px] tabular-nums text-white/65">{formatTime(duration)}</span>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-white/80">
+          {/* แถวบน: ย้อนท่อน | เล่น/หยุด | ข้ามท่อน | วนซ้ำท่อน */}
+          <div className="mt-2.5 flex items-center gap-3 text-white/85">
             <button
               type="button"
               onClick={() => jumpSegment(-1)}
               title="ย้อนท่อนก่อนหน้า"
-              className="p-1 text-white/75 transition hover:text-white"
+              className="p-1 text-white/80 transition hover:text-white"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
@@ -1170,7 +1153,7 @@ export default function DhammaPlayerPage() {
               type="button"
               onClick={() => jumpSegment(1)}
               title="ข้ามท่อนถัดไป"
-              className="p-1 text-white/75 transition hover:text-white"
+              className="p-1 text-white/80 transition hover:text-white"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
@@ -1190,24 +1173,12 @@ export default function DhammaPlayerPage() {
                 <path d="M21 13v1a4 4 0 0 1-4 4H3" />
               </svg>
             </button>
+          </div>
 
-            <div className="flex items-center gap-1.5">
-              <svg className="h-3.5 w-3.5 text-white/60" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M11 5L6 9H2v6h4l5 4V5zm4.5 7c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
-              </svg>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="spicy-progress h-1 w-14"
-                aria-label="ระดับเสียง"
-              />
-            </div>
-
-            {/* ปุ่มย่อ-ขยายตัวอักษร */}
-            <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-1.5 py-0.5 text-[11px] text-white/80">
+          {/* แถวล่าง: A-/A+ -> ความเร็ว 1x -> ไอคอนเพลย์ลิสต์ -> ไอคอนเลเอาต์ -> ไอคอนจานสี -> ปุ่มใสโปร่งแสงมุมมน สุ่มรับฟังโอวาท ♥ */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-white/85">
+            {/* 1. A- / A+ */}
+            <div className="flex items-center gap-0.5 rounded-full bg-white/10 px-2 py-1 text-[11px] text-white/85 backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => setFontScale((s) => Math.max(0.9, Number((s - 0.1).toFixed(2))))}
@@ -1226,13 +1197,54 @@ export default function DhammaPlayerPage() {
               </button>
             </div>
 
-            {/* ปุ่มไอคอนจานสี กดวนเปลี่ยนทั้ง 15 โทนสี */}
+            {/* 2. ความเร็ว 1x */}
+            <button
+              type="button"
+              onClick={() => {
+                const next = (speedIdx + 1) % SPEEDS.length;
+                setSpeedIdx(next);
+                showToast(`ความเร็ว ${SPEEDS[next]}x`);
+              }}
+              title="ความเร็วเสียง"
+              className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+            >
+              {activeSpeed}x
+            </button>
+
+            {/* 3. ไอคอนเพลย์ลิสต์ */}
+            <button
+              type="button"
+              onClick={() => setIsDrawerOpen(true)}
+              title={`เปิดเพลย์ลิสต์ (${episodes.length} ตอน)`}
+              aria-label="เปิดเพลย์ลิสต์"
+              className="rounded-full bg-white/10 p-2 text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </button>
+
+            {/* 4. ไอคอนเลเอาต์ */}
+            <button
+              type="button"
+              onClick={cycleLayoutMode}
+              title={`รูปแบบการแสดงผล: ${activeLayoutLabel} (V)`}
+              aria-label="เปลี่ยนรูปแบบการแสดงผล"
+              className="rounded-full bg-white/10 p-2 text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+            >
+              <LayoutModeIcon mode={layoutMode} />
+            </button>
+
+            {/* 5. ไอคอนจานสี */}
             <button
               type="button"
               onClick={cycleColorTheme}
               title={`เปลี่ยนสี (${activeTheme.label})`}
               aria-label="เปลี่ยนสีพื้นหลัง"
-              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
+              className="rounded-full bg-white/10 p-2 text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
@@ -1243,44 +1255,17 @@ export default function DhammaPlayerPage() {
               </svg>
             </button>
 
-            {/* ปุ่มเร่งความเร็วเสียง */}
+            {/* 6. ปุ่มสี่เหลี่ยมมุมมนทุกด้าน ใสโปร่งแสง นวลๆ: สุ่มรับฟังโอวาท ♥ */}
             <button
               type="button"
-              onClick={() => {
-                const next = (speedIdx + 1) % SPEEDS.length;
-                setSpeedIdx(next);
-                showToast(`ความเร็ว ${SPEEDS[next]}x`);
-              }}
-              title="ความเร็วเสียง"
-              className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80 transition hover:bg-white/20 hover:text-white"
+              onClick={handleRandomDhamma}
+              title="สุ่มรับฟังโอวาท"
+              aria-label="สุ่มรับฟังโอวาท"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-1.5 text-xs font-semibold text-white/95 shadow-[0_6px_24px_rgba(0,0,0,0.2)] backdrop-blur-md transition-all duration-300 hover:border-white/45 hover:bg-white/22 hover:text-white active:scale-95"
             >
-              {activeSpeed}x
-            </button>
-
-            {/* ปุ่มไอคอนเลเอาต์ 4 แบบ */}
-            <button
-              type="button"
-              onClick={cycleLayoutMode}
-              title={`รูปแบบการแสดงผล: ${activeLayoutLabel} (V)`}
-              aria-label="เปลี่ยนรูปแบบการแสดงผล"
-              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
-            >
-              <LayoutModeIcon mode={layoutMode} />
-            </button>
-
-            {/* ปุ่มไอคอนเพลย์ลิสต์ (แผ่นกระดาษพับมุม) */}
-            <button
-              type="button"
-              onClick={() => setIsDrawerOpen(true)}
-              title={`เปิดเพลย์ลิสต์ (${episodes.length} ตอน)`}
-              aria-label="เปิดเพลย์ลิสต์"
-              className="rounded-full bg-white/10 p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white"
-            >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="13" y2="17" />
+              <span>สุ่มรับฟังโอวาท</span>
+              <svg className="h-3.5 w-3.5 text-rose-200/90" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
             </button>
           </div>
