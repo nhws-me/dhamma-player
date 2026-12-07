@@ -30,7 +30,7 @@ interface ThemePalette {
   orbs: [number, number, number][];
 }
 
-type LayoutMode = 'blend' | 'left' | 'right' | 'floating' | 'off';
+type LayoutMode = 'blend' | 'left' | 'right' | 'off';
 
 const PORTRAIT_SRC = '/luangpu.jpg';
 const FAVICON_SRC = '/100.png';
@@ -39,7 +39,6 @@ const LAYOUT_MODES: { id: LayoutMode; label: string }[] = [
   { id: 'blend', label: 'กลืนฉากหลัง' },
   { id: 'left', label: 'หลวงปู่อยู่ซ้าย' },
   { id: 'right', label: 'หลวงปู่อยู่ขวา' },
-  { id: 'floating', label: 'การ์ดลอย' },
   { id: 'off', label: 'ปิดรูป' },
 ];
 
@@ -397,14 +396,6 @@ function LayoutModeIcon({ mode }: { mode: LayoutMode }) {
       </svg>
     );
   }
-  if (mode === 'floating') {
-    return (
-      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <rect x="6" y="3.5" width="12" height="6.5" rx="1.5" fill="currentColor" fillOpacity="0.45" />
-        <path d="M4 14h16M5 18h14" strokeLinecap="round" />
-      </svg>
-    );
-  }
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M4 7h16M4 11h16M4 15h16M4 19h10" strokeLinecap="round" />
@@ -496,20 +487,9 @@ export default function DhammaPlayerPage() {
     if (!container) return;
     const rows = container.querySelectorAll<HTMLElement>('.lyric-line');
     const segs = transcriptRef.current;
-    const theme = activeThemeRef.current || THEMES[0];
 
-    const [or0, og0, ob0] = theme.orbs[0] || [235, 90, 14];
-    const [or1, og1, ob1] = theme.orbs[1] || [190, 48, 6];
-
-    const activeR = Math.round(lerp(248, or0, 0.24));
-    const activeG = Math.round(lerp(248, og0, 0.24));
-    const activeB = Math.round(lerp(250, ob0, 0.24));
-    const activeColor = `rgba(${activeR}, ${activeG}, ${activeB}, 0.90)`;
-
-    const dimR = Math.round(lerp(225, or1, 0.32));
-    const dimG = Math.round(lerp(225, og1, 0.32));
-    const dimB = Math.round(lerp(232, ob1, 0.32));
-    const dimColor = `rgba(${dimR}, ${dimG}, ${dimB}, 0.68)`;
+    const activeColor = 'rgba(255, 255, 255, 0.90)';
+    const dimColor = 'rgba(72, 70, 72, 0.88)';
 
     rows.forEach((row, idx) => {
       const textSpan = row.querySelector<HTMLElement>('.lyric-text');
@@ -519,10 +499,10 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '0.88';
-        row.style.filter = 'blur(0.25px)';
+        row.style.opacity = '1';
+        row.style.filter = 'blur(0px)';
         row.style.color = activeColor;
-        row.style.textShadow = `0 1px 10px rgba(${or0}, ${og0}, ${ob0}, 0.28)`;
+        row.style.textShadow = '0 2px 16px rgba(0, 0, 0, 0.25)';
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
@@ -531,10 +511,9 @@ export default function DhammaPlayerPage() {
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const visibleOpacity = Math.max(0.2, 0.38 - dist * 0.055);
-        const blurPx = Math.min(2.8, 0.8 + dist * 0.5);
+        const visibleOpacity = Math.max(0.45, 0.85 - dist * 0.06);
         row.style.opacity = visibleOpacity.toFixed(2);
-        row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+        row.style.filter = 'blur(0px)';
         row.style.color = dimColor;
         row.style.textShadow = 'none';
         if (textSpan) {
@@ -967,17 +946,13 @@ export default function DhammaPlayerPage() {
               ? 'inset-x-0 top-3 mx-auto w-52 opacity-35 md:inset-y-0 md:left-0 md:right-auto md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
               : layoutMode === 'left'
               ? 'inset-y-0 left-0 right-auto w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
-              : layoutMode === 'right'
-              ? 'inset-y-0 left-auto right-0 w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
-              : 'left-1/2 top-6 h-28 w-52 -translate-x-1/2 rounded-3xl opacity-95 shadow-2xl md:top-8 md:h-36 md:w-64'
+              : 'inset-y-0 left-auto right-0 w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
           }`}
         >
           <div
             className={`relative flex items-center justify-center overflow-hidden ${
               layoutMode === 'left' || layoutMode === 'right'
                 ? 'h-[62vh] w-full md:aspect-square md:h-auto md:max-h-[78vh]'
-                : layoutMode === 'floating'
-                ? 'h-full w-full'
                 : 'w-full'
             }`}
             style={
@@ -988,14 +963,12 @@ export default function DhammaPlayerPage() {
                     maskImage:
                       'radial-gradient(ellipse 48% 45% at 50% 50%, rgba(0,0,0,1) 28%, rgba(0,0,0,0.45) 65%, rgba(0,0,0,0) 98%)',
                   }
-                : layoutMode === 'left' || layoutMode === 'right'
-                ? {
+                : {
                     WebkitMaskImage:
                       'radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 96%)',
                     maskImage:
                       'radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 96%)',
                   }
-                : undefined
             }
           >
             <img
@@ -1005,9 +978,7 @@ export default function DhammaPlayerPage() {
               className={`transition-all duration-700 ${
                 layoutMode === 'blend'
                   ? 'h-auto w-full object-contain mix-blend-luminosity contrast-110'
-                  : layoutMode === 'left' || layoutMode === 'right'
-                  ? 'h-full w-auto max-w-none object-center mix-blend-luminosity contrast-110 md:w-full md:max-w-full md:object-cover'
-                  : 'h-full w-full object-cover object-center contrast-105'
+                  : 'h-full w-auto max-w-none object-center mix-blend-luminosity contrast-110 md:w-full md:max-w-full md:object-cover'
               }`}
             />
           </div>
@@ -1055,9 +1026,7 @@ export default function DhammaPlayerPage() {
       ) : (
         <main
           className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-start pb-48 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center md:px-12 md:pb-24 ${
-            layoutMode === 'floating'
-              ? 'px-6 pt-32 md:pt-32'
-              : layoutMode === 'right'
+            layoutMode === 'right'
               ? 'flex-row-reverse items-center px-3 pt-6 md:px-12 md:pt-10'
               : layoutMode === 'left'
               ? 'flex-row items-center px-3 pt-6 md:px-12 md:pt-10'
@@ -1072,9 +1041,7 @@ export default function DhammaPlayerPage() {
 
           <section
             className={`relative flex flex-col justify-start transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center ${
-              layoutMode === 'floating'
-                ? 'mx-auto h-[46vh] w-full max-w-4xl md:h-[56vh]'
-                : layoutMode === 'off'
+              layoutMode === 'off'
                 ? 'mx-auto h-[52vh] w-full max-w-4xl md:h-[70vh]'
                 : layoutMode === 'left' || layoutMode === 'right'
                 ? 'h-[66vh] w-[54%] md:h-[70vh]'
