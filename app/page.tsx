@@ -966,19 +966,19 @@ export default function DhammaPlayerPage() {
             layoutMode === 'blend'
               ? 'inset-x-0 top-3 mx-auto w-52 opacity-35 md:inset-y-0 md:left-0 md:right-auto md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
               : layoutMode === 'left'
-              ? 'inset-x-0 top-3 mx-auto w-60 opacity-45 md:inset-y-0 md:left-0 md:right-auto md:mx-0 md:top-0 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
+              ? 'inset-y-0 left-0 right-auto w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
               : layoutMode === 'right'
-              ? 'inset-x-0 top-3 mx-auto w-60 opacity-45 md:inset-y-0 md:left-auto md:right-0 md:mx-0 md:top-0 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
+              ? 'inset-y-0 left-auto right-0 w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
               : 'left-1/2 top-6 h-28 w-52 -translate-x-1/2 rounded-3xl opacity-95 shadow-2xl md:top-8 md:h-36 md:w-64'
           }`}
         >
           <div
-            className={`relative w-full ${
+            className={`relative flex items-center justify-center overflow-hidden ${
               layoutMode === 'left' || layoutMode === 'right'
-                ? 'aspect-square max-h-[78vh] overflow-hidden'
+                ? 'h-[62vh] w-full md:aspect-square md:h-auto md:max-h-[78vh]'
                 : layoutMode === 'floating'
-                ? 'h-full'
-                : ''
+                ? 'h-full w-full'
+                : 'w-full'
             }`}
             style={
               layoutMode === 'blend'
@@ -991,9 +991,9 @@ export default function DhammaPlayerPage() {
                 : layoutMode === 'left' || layoutMode === 'right'
                 ? {
                     WebkitMaskImage:
-                      'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(0,0,0,1) 52%, rgba(0,0,0,0.6) 78%, rgba(0,0,0,0) 100%)',
+                      'radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 96%)',
                     maskImage:
-                      'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(0,0,0,1) 52%, rgba(0,0,0,0.6) 78%, rgba(0,0,0,0) 100%)',
+                      'radial-gradient(ellipse 48% 46% at 50% 50%, rgba(0,0,0,1) 25%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 96%)',
                   }
                 : undefined
             }
@@ -1002,12 +1002,12 @@ export default function DhammaPlayerPage() {
               src={PORTRAIT_SRC}
               alt="พระมงคลเทพมุนี"
               onError={() => setPortraitFailed(true)}
-              className={`w-full transition-all duration-700 ${
+              className={`transition-all duration-700 ${
                 layoutMode === 'blend'
-                  ? 'h-auto object-contain mix-blend-luminosity contrast-110'
+                  ? 'h-auto w-full object-contain mix-blend-luminosity contrast-110'
                   : layoutMode === 'left' || layoutMode === 'right'
-                  ? 'h-full object-cover object-center contrast-110'
-                  : 'h-full object-cover object-center contrast-105'
+                  ? 'h-full w-auto max-w-none object-center mix-blend-luminosity contrast-110 md:w-full md:max-w-full md:object-cover'
+                  : 'h-full w-full object-cover object-center contrast-105'
               }`}
             />
           </div>
@@ -1054,20 +1054,20 @@ export default function DhammaPlayerPage() {
         </div>
       ) : (
         <main
-          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-start px-6 pb-48 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center md:px-12 md:pb-24 ${
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-start pb-48 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center md:px-12 md:pb-24 ${
             layoutMode === 'floating'
-              ? 'pt-32 md:pt-32'
+              ? 'px-6 pt-32 md:pt-32'
               : layoutMode === 'right'
-              ? 'pt-36 md:flex-row-reverse md:items-center md:pt-10'
+              ? 'flex-row-reverse items-center px-3 pt-6 md:px-12 md:pt-10'
               : layoutMode === 'left'
-              ? 'pt-36 md:flex-row md:items-center md:pt-10'
-              : 'pt-28 md:flex-row md:items-center md:pt-10'
+              ? 'flex-row items-center px-3 pt-6 md:px-12 md:pt-10'
+              : 'px-6 pt-28 md:flex-row md:items-center md:pt-10'
           }`}
         >
           {layoutMode === 'blend' ? (
             <div className="hidden w-[44%] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block lg:w-[46%]" />
           ) : layoutMode === 'left' || layoutMode === 'right' ? (
-            <div className="hidden w-[46%] shrink-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block" />
+            <div className="w-[46%] shrink-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" />
           ) : null}
 
           <section
@@ -1077,7 +1077,7 @@ export default function DhammaPlayerPage() {
                 : layoutMode === 'off'
                 ? 'mx-auto h-[52vh] w-full max-w-4xl md:h-[70vh]'
                 : layoutMode === 'left' || layoutMode === 'right'
-                ? 'h-[48vh] w-full md:h-[70vh] md:w-[54%]'
+                ? 'h-[66vh] w-[54%] md:h-[70vh]'
                 : 'h-[48vh] w-full md:h-[70vh] md:w-[56%] lg:w-[54%]'
             }`}
           >
@@ -1115,7 +1115,13 @@ export default function DhammaPlayerPage() {
                   className="lyric-line group relative flex cursor-pointer items-start justify-between gap-3 rounded-xl py-1 transition-all duration-300"
                 >
                   <div
-                    style={{ fontSize: `calc(1.45rem * ${effectiveScale})` }}
+                    style={{
+                      fontSize: `calc(${
+                        layoutMode === 'left' || layoutMode === 'right'
+                          ? 'clamp(1.08rem, 3.2vw, 1.45rem)'
+                          : '1.45rem'
+                      } * ${effectiveScale})`,
+                    }}
                     className="flex-1 font-medium leading-[1.45] tracking-tight transition-[font-size] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   >
                     <span className="lyric-text">{seg.text}</span>
