@@ -488,7 +488,7 @@ export default function DhammaPlayerPage() {
     const rows = container.querySelectorAll<HTMLElement>('.lyric-line');
     const segs = transcriptRef.current;
 
-    const activeColor = 'rgba(255, 255, 255, 0.90)';
+    const activeColor = 'rgba(255, 255, 255, 0.78)';
     const dimColor = 'rgba(72, 70, 72, 0.88)';
 
     rows.forEach((row, idx) => {
@@ -499,10 +499,10 @@ export default function DhammaPlayerPage() {
       row.classList.toggle('is-past', activeIdx !== -1 && idx < activeIdx);
 
       if (idx === activeIdx && segs[idx]) {
-        row.style.opacity = '1';
-        row.style.filter = 'blur(0px)';
+        row.style.opacity = '0.72';
+        row.style.filter = 'blur(0.9px)';
         row.style.color = activeColor;
-        row.style.textShadow = '0 2px 16px rgba(0, 0, 0, 0.25)';
+        row.style.textShadow = '0 0 12px rgba(255, 255, 255, 0.16)';
         const seg = segs[idx];
         const dur = Math.max(0.5, seg.end - seg.start);
         const pct = Math.max(0, Math.min(100, ((nowSec - seg.start) / dur) * 100));
@@ -511,9 +511,10 @@ export default function DhammaPlayerPage() {
           textSpan.style.setProperty('--sweep', `${pct.toFixed(1)}%`);
         }
       } else {
-        const visibleOpacity = Math.max(0.45, 0.85 - dist * 0.06);
+        const visibleOpacity = Math.max(0.45, 0.82 - dist * 0.06);
+        const blurPx = Math.min(2.0, 0.8 + dist * 0.25);
         row.style.opacity = visibleOpacity.toFixed(2);
-        row.style.filter = 'blur(0px)';
+        row.style.filter = `blur(${blurPx.toFixed(2)}px)`;
         row.style.color = dimColor;
         row.style.textShadow = 'none';
         if (textSpan) {

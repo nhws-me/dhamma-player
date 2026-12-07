@@ -76,8 +76,6 @@
 
 .lyric-line.is-active {
   transform: scale(1.045);
-  opacity: 1 !important;
-  filter: blur(0px) !important;
 }
 
 .lyric-text {
