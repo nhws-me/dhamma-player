@@ -458,7 +458,6 @@ export default function DhammaPlayerPage() {
   durationRef.current = duration;
 
   useEffect(() => {
-    document.title = 'คำสอนพระมงคลเทพมุนี';
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {
       link = document.createElement('link');
