@@ -32,7 +32,14 @@ interface ThemePalette {
 
 type LayoutMode = 'blend' | 'left' | 'right' | 'off';
 
-const PORTRAIT_SRC = '/luangpu.jpg';
+const PORTRAIT_PHOTOS = [
+  '/luangpu.jpg',
+  '/LuangPuPhotos01.jpg',
+  '/LuangPuPhotos02.jpg',
+  '/LuangPuPhotos03.jpg',
+  '/LuangPuPhotos04.jpg',
+  '/LuangPuPhotos05.jpg',
+];
 const FAVICON_SRC = '/100.png';
 
 const LAYOUT_MODES: { id: LayoutMode; label: string }[] = [
@@ -417,6 +424,7 @@ export default function DhammaPlayerPage() {
   const [loopSegment, setLoopSegment] = useState(false);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('blend');
+  const [photoIdx, setPhotoIdx] = useState(0);
   const [fontScale, setFontScale] = useState(1.0);
   const [autoTheme, setAutoTheme] = useState<ThemePalette | null>(null);
   const [useAutoColor, setUseAutoColor] = useState(true);
@@ -476,11 +484,14 @@ export default function DhammaPlayerPage() {
     }, 2200);
   }, []);
 
+  const activePortraitSrc = PORTRAIT_PHOTOS[photoIdx] || PORTRAIT_PHOTOS[0];
+
   useEffect(() => {
-    extractPaletteFromImage(PORTRAIT_SRC).then((pal) => {
+    setPortraitFailed(false);
+    extractPaletteFromImage(activePortraitSrc).then((pal) => {
       if (pal) setAutoTheme(pal);
     });
-  }, []);
+  }, [activePortraitSrc]);
 
   const applyDepthStyles = useCallback((activeIdx: number, nowSec: number) => {
     const container = lyricsContainerRef.current;
@@ -708,6 +719,15 @@ export default function DhammaPlayerPage() {
     }
   }, [useAutoColor, autoTheme, themeIdx, showToast]);
 
+  const cyclePortraitPhoto = useCallback(() => {
+    setUseAutoColor(true);
+    setPhotoIdx((prev) => {
+      const next = (prev + 1) % PORTRAIT_PHOTOS.length;
+      showToast(`รูปหลวงปู่ (${next + 1}/${PORTRAIT_PHOTOS.length})`);
+      return next;
+    });
+  }, [showToast]);
+
   const switchRandomColorTheme = useCallback(() => {
     if (THEMES.length <= 1) return;
     let nextIdx = Math.floor(Math.random() * THEMES.length);
@@ -736,7 +756,14 @@ export default function DhammaPlayerPage() {
     const nextEp = pickRandomEpisodeExcluding(episodes, currentEp?.title);
     if (!nextEp) return;
 
-    switchRandomColorTheme();
+    setUseAutoColor(true);
+    if (PORTRAIT_PHOTOS.length > 1) {
+      setPhotoIdx((prev) => {
+        let next = Math.floor(Math.random() * PORTRAIT_PHOTOS.length);
+        if (next === prev) next = (prev + 1) % PORTRAIT_PHOTOS.length;
+        return next;
+      });
+    }
     const isSameEpisode = nextEp.title.trim() === (currentEp?.title || '').trim();
 
     if (!isSameEpisode) {
@@ -750,7 +777,7 @@ export default function DhammaPlayerPage() {
       seekTo(targetSec, true);
       showToast(`สุ่มช่วงใหม่ใน: ${nextEp.title}`);
     }
-  }, [episodes, currentEp, switchRandomColorTheme, seekTo, showToast]);
+  }, [episodes, currentEp, seekTo, showToast]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -942,12 +969,12 @@ export default function DhammaPlayerPage() {
 
       {hasPortrait && layoutMode !== 'off' && (
         <div
-          className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-none fixed z-[1] flex items-center justify-center overflow-hidden transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             layoutMode === 'blend'
-              ? 'inset-x-0 top-3 mx-auto w-52 opacity-35 md:inset-y-0 md:left-0 md:right-auto md:mx-0 md:top-0 md:w-[56%] md:px-4 md:opacity-75'
+              ? 'left-1/2 top-3 w-52 -translate-x-1/2 opacity-35 md:inset-y-0 md:left-0 md:top-0 md:w-[56%] md:translate-x-0 md:px-4 md:opacity-75'
               : layoutMode === 'left'
-              ? 'inset-y-0 left-0 right-auto w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
-              : 'inset-y-0 left-auto right-0 w-[50%] pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
+              ? 'inset-y-0 left-0 w-[50%] translate-x-0 pb-36 opacity-80 md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
+              : 'inset-y-0 left-[50%] w-[50%] translate-x-0 pb-36 opacity-80 md:left-[54%] md:w-[46%] md:px-4 md:pb-24 md:opacity-90'
           }`}
         >
           <div
@@ -973,7 +1000,7 @@ export default function DhammaPlayerPage() {
             }
           >
             <img
-              src={PORTRAIT_SRC}
+              src={activePortraitSrc}
               alt="พระมงคลเทพมุนี"
               onError={() => setPortraitFailed(true)}
               className={`transition-all duration-700 ${
@@ -1026,27 +1053,21 @@ export default function DhammaPlayerPage() {
         </div>
       ) : (
         <main
-          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-start pb-48 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center md:px-12 md:pb-24 ${
-            layoutMode === 'right'
-              ? 'flex-row-reverse items-center px-3 pt-6 md:px-12 md:pt-10'
-              : layoutMode === 'left'
+          className={`relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col justify-start pb-48 transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center md:px-12 md:pb-24 ${
+            layoutMode === 'left' || layoutMode === 'right'
               ? 'flex-row items-center px-3 pt-6 md:px-12 md:pt-10'
               : 'px-6 pt-28 md:flex-row md:items-center md:pt-10'
           }`}
         >
-          {layoutMode === 'blend' ? (
-            <div className="hidden w-[44%] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block lg:w-[46%]" />
-          ) : layoutMode === 'left' || layoutMode === 'right' ? (
-            <div className="w-[46%] shrink-0 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" />
-          ) : null}
-
           <section
-            className={`relative flex flex-col justify-start transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center ${
+            className={`relative flex flex-col justify-start transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] md:justify-center ${
               layoutMode === 'off'
                 ? 'mx-auto h-[52vh] w-full max-w-4xl md:h-[70vh]'
-                : layoutMode === 'left' || layoutMode === 'right'
-                ? 'h-[66vh] w-[54%] md:h-[70vh]'
-                : 'h-[48vh] w-full md:h-[70vh] md:w-[56%] lg:w-[54%]'
+                : layoutMode === 'left'
+                ? 'ml-[46%] h-[66vh] w-[54%] md:h-[70vh]'
+                : layoutMode === 'right'
+                ? 'ml-0 h-[66vh] w-[54%] md:h-[70vh]'
+                : 'ml-0 h-[48vh] w-full md:ml-[44%] md:h-[70vh] md:w-[56%] lg:ml-[46%] lg:w-[54%]'
             }`}
           >
             {showResumeScroll && (
@@ -1275,6 +1296,20 @@ export default function DhammaPlayerPage() {
               className="rounded-full bg-white/10 p-2 text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
             >
               <LayoutModeIcon mode={layoutMode} />
+            </button>
+
+            <button
+              type="button"
+              onClick={cyclePortraitPhoto}
+              title={`เปลี่ยนรูปหลวงปู่ (${photoIdx + 1}/${PORTRAIT_PHOTOS.length})`}
+              aria-label="เปลี่ยนรูปหลวงปู่"
+              className="rounded-full bg-white/10 p-2 text-white/85 backdrop-blur-md transition hover:bg-white/20 hover:text-white"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
 
             <button
