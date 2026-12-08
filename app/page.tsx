@@ -421,7 +421,6 @@ export default function DhammaPlayerPage() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speedIdx, setSpeedIdx] = useState(1);
-  const [loopSegment, setLoopSegment] = useState(false);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('blend');
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -453,7 +452,6 @@ export default function DhammaPlayerPage() {
 
   const isPlayingRef = useRef(false);
   const activeThemeRef = useRef<ThemePalette>(THEMES[0]);
-  const loopSegmentRef = useRef(false);
   const transcriptRef = useRef<TranscriptSegment[]>([]);
   const durationRef = useRef(0);
 
@@ -462,7 +460,6 @@ export default function DhammaPlayerPage() {
 
   isPlayingRef.current = isPlaying;
   activeThemeRef.current = activeTheme;
-  loopSegmentRef.current = loopSegment;
   transcriptRef.current = transcript;
   durationRef.current = duration;
 
@@ -605,9 +602,17 @@ export default function DhammaPlayerPage() {
         const filtered = allEpisodes.filter((ep) => titleSet.has(ep.title.trim()));
 
         setEpisodes(filtered);
-        const picked = pickInitialEpisode(filtered);
+        const epParam = new URLSearchParams(window.location.search).get('ep')?.trim();
+        const sharedEp = epParam
+          ? filtered.find((ep) => ep.title.trim() === epParam)
+          : undefined;
+        const picked = sharedEp || pickInitialEpisode(filtered);
         if (picked) {
-          pendingRandomStartRef.current = { active: true, autoPlay: false };
+          pendingRandomStartRef.current = {
+            active: true,
+            autoPlay: false,
+            fromStart: Boolean(sharedEp),
+          };
           setCurrentEp(picked);
         }
       } catch (err) {
@@ -621,6 +626,8 @@ export default function DhammaPlayerPage() {
 
   useEffect(() => {
     if (!currentEp) return;
+    const nextUrl = `${window.location.pathname}?ep=${encodeURIComponent(currentEp.title.trim())}`;
+    window.history.replaceState(null, '', nextUrl);
     setTranscript([]);
     setCurrentTime(0);
     setDuration(0);
@@ -686,13 +693,41 @@ export default function DhammaPlayerPage() {
     [seekTo]
   );
 
-  const toggleLoop = useCallback(() => {
-    setLoopSegment((prev) => {
-      const next = !prev;
-      showToast(next ? 'เปิดโหมดวนซ้ำท่อนปัจจุบัน' : 'ปิดโหมดวนซ้ำ');
-      return next;
-    });
-  }, [showToast]);
+  const handleShareEpisode = useCallback(async () => {
+    if (!currentEp) return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?ep=${encodeURIComponent(
+      currentEp.title.trim()
+    )}`;
+    const shareTitle = currentEp.title;
+    const shareText = `รับฟังโอวาท: ${currentEp.title} — พระมงคลเทพมุนี`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('คัดลอกลิงก์แชร์ตอนแล้ว');
+    } catch {
+      showToast('ไม่สามารถคัดลอกลิงก์ได้');
+    }
+  }, [currentEp, showToast]);
 
   const cycleLayoutMode = useCallback(() => {
     setLayoutMode((prev) => {
@@ -861,14 +896,6 @@ export default function DhammaPlayerPage() {
         setCurrentTime(now);
 
         const segs = transcriptRef.current;
-        if (loopSegmentRef.current && activeIdxRef.current !== -1 && segs[activeIdxRef.current]) {
-          const activeSeg = segs[activeIdxRef.current];
-          if (now >= activeSeg.end - 0.12) {
-            seekTo(activeSeg.start, true);
-            rafId = requestAnimationFrame(tick);
-            return;
-          }
-        }
 
         const newIdx = segs.findIndex((s) => now >= s.start && now < s.end);
         if (newIdx !== activeIdxRef.current) {
@@ -913,9 +940,6 @@ export default function DhammaPlayerPage() {
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         jumpSegment(1);
-      } else if (e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        toggleLoop();
       } else if (e.key.toLowerCase() === 'v') {
         e.preventDefault();
         cycleLayoutMode();
@@ -924,7 +948,7 @@ export default function DhammaPlayerPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, jumpSegment, toggleLoop, cycleLayoutMode]);
+  }, [togglePlay, jumpSegment, cycleLayoutMode]);
 
   const handleUserScroll = () => {
     userScrollingRef.current = true;
@@ -1215,15 +1239,17 @@ export default function DhammaPlayerPage() {
 
             <button
               type="button"
-              onClick={toggleLoop}
-              title="วนซ้ำท่อนปัจจุบัน (L)"
-              className={`p-1 transition ${loopSegment ? 'text-white' : 'text-white/55 hover:text-white'}`}
+              onClick={handleShareEpisode}
+              title="แชร์ตอนนี้"
+              aria-label="แชร์ตอนนี้"
+              className="p-1 text-white/75 transition hover:text-white"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="m17 2 4 4-4 4" />
-                <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-                <path d="m7 22-4-4 4-4" />
-                <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
               </svg>
             </button>
 
