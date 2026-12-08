@@ -441,9 +441,10 @@ export default function DhammaPlayerPage() {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pendingRandomStartRef = useRef<{ active: boolean; autoPlay: boolean }>({
+  const pendingRandomStartRef = useRef<{ active: boolean; autoPlay: boolean; fromStart?: boolean }>({
     active: true,
     autoPlay: false,
+    fromStart: false,
   });
 
   const isScrubbingRef = useRef(false);
@@ -578,8 +579,10 @@ export default function DhammaPlayerPage() {
     (segs: TranscriptSegment[], audioDur: number) => {
       if (!pendingRandomStartRef.current.active) return;
       const shouldPlay = pendingRandomStartRef.current.autoPlay;
-      const targetSec = pickRandomSegmentStart(segs, audioDur);
-      pendingRandomStartRef.current = { active: false, autoPlay: false };
+      const targetSec = pendingRandomStartRef.current.fromStart
+        ? Math.max(0, segs[0]?.start ?? 0)
+        : pickRandomSegmentStart(segs, audioDur);
+      pendingRandomStartRef.current = { active: false, autoPlay: false, fromStart: false };
       userScrollingRef.current = false;
       setShowResumeScroll(false);
       seekTo(targetSec, shouldPlay);
@@ -767,15 +770,15 @@ export default function DhammaPlayerPage() {
     const isSameEpisode = nextEp.title.trim() === (currentEp?.title || '').trim();
 
     if (!isSameEpisode) {
-      pendingRandomStartRef.current = { active: true, autoPlay: true };
+      pendingRandomStartRef.current = { active: true, autoPlay: true, fromStart: true };
       setCurrentEp(nextEp);
       showToast(`สุ่มรับฟังโอวาท: ${nextEp.title}`);
     } else {
-      const targetSec = pickRandomSegmentStart(transcriptRef.current, durationRef.current);
+      const targetSec = Math.max(0, transcriptRef.current[0]?.start ?? 0);
       userScrollingRef.current = false;
       setShowResumeScroll(false);
       seekTo(targetSec, true);
-      showToast(`สุ่มช่วงใหม่ใน: ${nextEp.title}`);
+      showToast(`เริ่มฟังตั้งแต่ต้น: ${nextEp.title}`);
     }
   }, [episodes, currentEp, seekTo, showToast]);
 
